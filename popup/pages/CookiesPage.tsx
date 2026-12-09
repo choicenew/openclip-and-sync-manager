@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { CookieImportDiffModal } from "~popup/components/CookieImportDiffModal";
 import { getSettings, setSettings } from "~storage/settings";
 import { exportCookies, importCookies, mergeCookies, type SyncCookie } from "~utils/sync/handlers/cookies";
 import { runFullSync } from "~utils/sync/engine";
@@ -10,6 +11,10 @@ export const CookiesPage: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
   const [maskedMap, setMaskedMap] = useState<Record<string, boolean>>({});
+
+  // Diff 暂存对比 Modal 状态
+  const [isDiffModalOpen, setIsDiffModalOpen] = useState(false);
+  const [pendingImportedCookies, setPendingImportedCookies] = useState<SyncCookie[]>([]);
 
   // Cookie 配置与账号快照状态
   const [enableCookieSync, setEnableCookieSync] = useState(true);
@@ -141,10 +146,10 @@ export const CookiesPage: React.FC = () => {
     try {
       const text = await file.text();
       const json = JSON.parse(text);
-      if (Array.isArray(json)) {
-        const count = await importCookies(json);
-        showToast(`已成功将 ${count} 条 Cookie 还原注入至浏览器 Jar 库！`);
-        await loadData();
+      if (Array.isArray(json) && json.length > 0) {
+        setPendingImportedCookies(json);
+        setIsDiffModalOpen(true);
+        showToast("已成功解析 Cookie 文件，请在对比面板中选择操作！");
       } else {
         showToast("Cookie 备份文件解析失败：文件需为标准 JSON 数组");
       }
@@ -152,6 +157,27 @@ export const CookiesPage: React.FC = () => {
       console.warn("[CookiesPage] Import cookies error:", err);
       showToast("解析 Cookie 导入文件失败");
     }
+  };
+
+  const handleModalApplySelected = async (selectedCookies: SyncCookie[]) => {
+    const count = await importCookies(selectedCookies);
+    showToast(`已成功将 ${count} 条选中的 Cookie 融合注入至浏览器 Jar 库！`);
+    await loadData();
+  };
+
+  const handleModalSaveAsProfile = async (profileName: string, cookies: SyncCookie[]) => {
+    const newProfile: CookieProfile = {
+      id: `profile_${Date.now()}`,
+      name: profileName,
+      createdAt: new Date().toISOString(),
+      cookies,
+    };
+    const updated = [newProfile, ...profiles];
+    setProfiles(updated);
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      await chrome.storage.local.set({ openclip_cookie_profiles: updated });
+    }
+    showToast(`已将 ${cookies.length} 条 Cookie 独立保存为全新账号快照：「${profileName}」！`);
   };
 
   const handleSaveCookieProfile = async () => {
@@ -406,6 +432,16 @@ export const CookiesPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* Cookie 导入左右差异对比与手动融合 Modal */}
+      <CookieImportDiffModal
+        isOpen={isDiffModalOpen}
+        onClose={() => setIsDiffModalOpen(false)}
+        currentCookies={cookiesList}
+        importedCookies={pendingImportedCookies}
+        onApplySelected={handleModalApplySelected}
+        onSaveAsProfile={handleModalSaveAsProfile}
+      />
     </div>
   );
 };
