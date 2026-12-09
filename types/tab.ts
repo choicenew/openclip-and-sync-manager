@@ -8,6 +8,7 @@ export const Tab = z.enum([
   "Bookmarks",
   "History",
   "Extensions",
+  "Cookies",
   "Devices",
   "Settings",
 ]);

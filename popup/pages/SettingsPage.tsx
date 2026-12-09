@@ -317,6 +317,46 @@ export const SettingsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Cookie 跨端同步与环境管理 */}
+      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div style={{ fontWeight: 600, fontSize: "12px", color: "var(--primary-color)" }}>
+          🍪 域名 Cookie 跨端同步与环境管理 (对标 SessionMesh 规范)：
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={settings.enableCookieSync !== false}
+              onChange={(e) => updateSettings((prev: any) => ({ ...prev, enableCookieSync: e.target.checked }))}
+            />
+            <span>开启全网跨设备 Cookie 环境无感同步</span>
+          </label>
+
+          <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={settings.filterAnalyticsCookies !== false}
+              onChange={(e) => updateSettings((prev: any) => ({ ...prev, filterAnalyticsCookies: e.target.checked }))}
+            />
+            <span>自动清洗分析类 Cookie (_ga / _gid / _clck)</span>
+          </label>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px", marginTop: "4px" }}>
+          <span style={{ fontWeight: 600, color: "var(--text-dimmed)" }}>
+            🌐 同步域名白名单 (逗号分隔，留空表示同步所有域名，例如 `.github.com, .google.com, .dev.local`)：
+          </span>
+          <input
+            type="text"
+            className="native-input"
+            placeholder="例如: .github.com, .google.com, .dev.local"
+            value={settings.syncCookieDomains || ""}
+            onChange={(e) => updateSettings((prev: any) => ({ ...prev, syncCookieDomains: e.target.value }))}
+          />
+        </div>
+      </div>
+
       {/* 2. 云端同步 Backend 平铺设置 */}
       <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
         <div style={{ fontWeight: 600, fontSize: "12px" }}>☁️ 云端同步 Backend 选项：</div>

@@ -26,6 +26,7 @@ import { HistoryPage } from "./pages/HistoryPage";
 import { SessionsPage } from "./pages/SessionsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TabGroupsPage } from "./pages/TabGroupsPage";
+import { CookiesPage } from "./pages/CookiesPage";
 import {
   clipboardMonitorIsEnabledAtom,
   commandsAtom,
@@ -83,6 +84,7 @@ export const App: React.FC = () => {
     { value: Tab.Enum.Bookmarks, label: "书签", icon: "🔖" },
     { value: Tab.Enum.History, label: "历史", icon: "📜" },
     { value: Tab.Enum.Extensions, label: "扩展", icon: "🧩" },
+    { value: Tab.Enum.Cookies, label: "Cookie", icon: "🍪" },
     { value: Tab.Enum.Devices, label: "设备墙", icon: "💻" },
     { value: Tab.Enum.Settings, label: "设置", icon: "⚙️" },
   ];
@@ -259,6 +261,7 @@ export const App: React.FC = () => {
           .with(Tab.Enum.Bookmarks, () => <BookmarksPage searchQuery={search} />)
           .with(Tab.Enum.History, () => <HistoryPage searchQuery={search} />)
           .with(Tab.Enum.Extensions, () => <ExtensionsPage searchQuery={search} />)
+          .with(Tab.Enum.Cookies, () => <CookiesPage />)
           .with(Tab.Enum.Devices, () => <DevicesPage />)
           .with(Tab.Enum.Settings, () => <SettingsPage />)
           .exhaustive()}

@@ -52,7 +52,11 @@ export const defaultSettings = {
     sessions: true,
     history: true,
     extensions: true,
+    cookies: true,
   },
+  enableCookieSync: true,
+  syncCookieDomains: "", // 域名白名单过滤（如 .github.com, .dev.local），为空表示同步所有域名
+  filterAnalyticsCookies: true, // 自动清洗 _ga, _gid 等无用分析 Cookie
   syncDeviceFilter: "all",
   displayMode: DisplayMode.Enum.Popup,
   language: "auto",
@@ -95,6 +99,7 @@ export const SyncModalitiesSchema = z.object({
   sessions: z.boolean().default(true),
   history: z.boolean().default(true),
   extensions: z.boolean().default(true),
+  cookies: z.boolean().default(true),
 });
 
 export const Settings = z
