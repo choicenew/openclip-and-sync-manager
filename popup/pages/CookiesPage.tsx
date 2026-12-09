@@ -119,6 +119,25 @@ export const CookiesPage: React.FC = () => {
     showToast(`已成功导出 ${cookiesList.length} 条 Cookie 备份文件！`);
   };
 
+  const handleImportCookiesJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+      if (Array.isArray(json)) {
+        const count = await importCookies(json);
+        showToast(`已成功将 ${count} 条 Cookie 还原注入至浏览器 Jar 库！`);
+        await loadData();
+      } else {
+        showToast("Cookie 备份文件解析失败：文件需为标准 JSON 数组");
+      }
+    } catch (err) {
+      console.warn("[CookiesPage] Import cookies error:", err);
+      showToast("解析 Cookie 导入文件失败");
+    }
+  };
+
   // 按搜索词与域名过滤 Cookie 列表
   const filteredCookies = cookiesList.filter((c) => {
     if (filterAnalyticsCookies) {
@@ -182,6 +201,18 @@ export const CookiesPage: React.FC = () => {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <label className="native-btn native-btn-sm native-btn-subtle" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}>
+            📥 导入 Cookie 文件
+            <input
+              type="file"
+              accept=".json"
+              style={{ display: "none" }}
+              onChange={handleImportCookiesJson}
+            />
+          </label>
+          <button className="native-btn native-btn-sm native-btn-subtle" onClick={handleExportCookiesJson}>
+            📄 导出备份
+          </button>
           <button className="native-btn native-btn-sm" onClick={handlePurgeAnalyticsCookies}>
             🧼 一键清理垃圾 Cookie
           </button>

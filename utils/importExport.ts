@@ -77,6 +77,7 @@ export const getClipboardHistoryIOExport = async (): Promise<ClipboardHistoryIOE
 };
 
 import { getSyncedSessions, setSyncedSessions as saveSyncedSessions } from "~storage/syncedSessions";
+import { importCookies } from "~utils/sync/handlers/cookies";
 import type { SyncSession, SyncTab } from "~utils/sync/handlers/sessions";
 
 export const importFile = async (file: File) => {
@@ -89,13 +90,19 @@ export const importFile = async (file: File) => {
     return await importFullBackup(fullBackupParsed.data);
   }
 
-  // 2. Tab Session Manager (TSM) JSON 会话导入
+  // 2. Cookie 环境 JSON 导入
+  if (Array.isArray(json) && json.length > 0 && json[0]?.domain && json[0]?.name) {
+    const count = await importCookies(json);
+    return { count, type: "cookies" };
+  }
+
+  // 3. Tab Session Manager (TSM) JSON 会话导入
   if (Array.isArray(json) && json.length > 0 && json[0]?.windows && json[0]?.id) {
     const count = await importTSMBackup(json);
     return { count, type: "tsm-sessions" };
   }
 
-  // 3. Session Buddy JSON 会话导入
+  // 4. Session Buddy JSON 会话导入
   if (Array.isArray(json) && json.length > 0 && Array.isArray(json[0]?.windows)) {
     const count = await importSessionBuddyBackup(json);
     return { count, type: "session-buddy" };
