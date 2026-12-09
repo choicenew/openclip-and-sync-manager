@@ -11,10 +11,20 @@ export const CookiesPage: React.FC = () => {
   const [toastMsg, setToastMsg] = useState("");
   const [maskedMap, setMaskedMap] = useState<Record<string, boolean>>({});
 
-  // Cookie 配置状态
+  // Cookie 配置与账号快照状态
   const [enableCookieSync, setEnableCookieSync] = useState(true);
   const [syncCookieDomains, setSyncCookieDomains] = useState("");
   const [filterAnalyticsCookies, setFilterAnalyticsCookies] = useState(true);
+
+  interface CookieProfile {
+    id: string;
+    name: string;
+    createdAt: string;
+    cookies: SyncCookie[];
+  }
+
+  const [profiles, setProfiles] = useState<CookieProfile[]>([]);
+  const [newProfileName, setNewProfileName] = useState("");
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -33,6 +43,12 @@ export const CookiesPage: React.FC = () => {
       setEnableCookieSync(appSettings.enableCookieSync ?? true);
       setSyncCookieDomains(appSettings.syncCookieDomains || "");
       setFilterAnalyticsCookies(appSettings.filterAnalyticsCookies ?? true);
+
+      if (typeof chrome !== "undefined" && chrome.storage?.local) {
+        chrome.storage.local.get("openclip_cookie_profiles", (res) => {
+          setProfiles(res.openclip_cookie_profiles || []);
+        });
+      }
     } catch (e) {
       console.warn("[CookiesPage] Failed to load cookies data:", e);
     }
@@ -138,6 +154,38 @@ export const CookiesPage: React.FC = () => {
     }
   };
 
+  const handleSaveCookieProfile = async () => {
+    const name = newProfileName.trim() || `账号环境快照 ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    const newProfile: CookieProfile = {
+      id: `profile_${Date.now()}`,
+      name,
+      createdAt: new Date().toISOString(),
+      cookies: cookiesList,
+    };
+    const updated = [newProfile, ...profiles];
+    setProfiles(updated);
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      await chrome.storage.local.set({ openclip_cookie_profiles: updated });
+    }
+    setNewProfileName("");
+    showToast(`已将当前 ${cookiesList.length} 条 Cookie 保存为账号环境快照：「${name}」！`);
+  };
+
+  const handleApplyProfile = async (profile: CookieProfile) => {
+    const count = await importCookies(profile.cookies);
+    showToast(`已成功一键无感切换至账号环境「${profile.name}」（注入了 ${count} 条 Cookie）！`);
+    await loadData();
+  };
+
+  const handleDeleteProfile = async (id: string) => {
+    const remaining = profiles.filter((p) => p.id !== id);
+    setProfiles(remaining);
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      await chrome.storage.local.set({ openclip_cookie_profiles: remaining });
+    }
+    showToast("已成功删除账号快照");
+  };
+
   // 按搜索词与域名过滤 Cookie 列表
   const filteredCookies = cookiesList.filter((c) => {
     if (filterAnalyticsCookies) {
@@ -214,15 +262,63 @@ export const CookiesPage: React.FC = () => {
             📄 导出备份
           </button>
           <button className="native-btn native-btn-sm" onClick={handlePurgeAnalyticsCookies}>
-            🧼 一键清理垃圾 Cookie
-          </button>
-          <button className="native-btn native-btn-sm native-btn-subtle" onClick={handleExportCookiesJson}>
-            📄 导出备份
+            🧼 清理垃圾
           </button>
           <button className="native-btn native-btn-sm" disabled={syncing} onClick={handleRunSync}>
             {syncing ? "同步中..." : "🔄 立即云同步"}
           </button>
         </div>
+      </div>
+
+      {/* 多账号环境切片与快照切换器 (解决账户A被账户B踢走/多账号覆盖冲突问题) */}
+      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "11px", backgroundColor: "rgba(79, 70, 229, 0.02)" }}>
+        <div className="flex-between">
+          <span style={{ fontWeight: 600, color: "var(--primary-color)" }}>
+            🎭 账号多环境快照管理 (避免账户 A 与账户 B 登录态互相覆盖踢走)：
+          </span>
+          <div style={{ display: "flex", gap: "4px" }}>
+            <input
+              type="text"
+              className="native-input"
+              style={{ fontSize: "11px", padding: "2px 6px", width: "160px" }}
+              placeholder="命名当前账号环境 (如 工作A/个人B)..."
+              value={newProfileName}
+              onChange={(e) => setNewProfileName(e.target.value)}
+            />
+            <button className="native-btn native-btn-sm" onClick={handleSaveCookieProfile}>
+              💾 保存当前为环境快照
+            </button>
+          </div>
+        </div>
+
+        {profiles.length > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "2px" }}>
+            {profiles.map((p) => (
+              <div
+                key={p.id}
+                className="native-card-subtle flex-between"
+                style={{ padding: "3px 8px", gap: "8px", border: "1px solid var(--primary-color)" }}>
+                <span style={{ fontWeight: 600, color: "var(--text-main)" }}>
+                  💼 {p.name} ({p.cookies.length} 条)
+                </span>
+                <div style={{ display: "flex", gap: "4px" }}>
+                  <button
+                    className="native-btn native-btn-sm"
+                    style={{ padding: "1px 5px", fontSize: "10px" }}
+                    onClick={() => handleApplyProfile(p)}>
+                    ⚡ 切换到此账号环境
+                  </button>
+                  <button
+                    className="native-btn native-btn-sm"
+                    style={{ backgroundColor: "#ef4444", padding: "1px 4px", fontSize: "10px" }}
+                    onClick={() => handleDeleteProfile(p.id)}>
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 搜索与过滤列 Bar */}
