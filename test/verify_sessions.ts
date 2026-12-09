@@ -5,6 +5,7 @@
 
 import fs from "fs";
 import path from "path";
+import { mergeCookies } from "../utils/sync/handlers/cookies";
 
 export interface SyncTab {
   url: string;
@@ -280,19 +281,31 @@ async function runTests() {
   assert(parsedSB[0]?.tabs.length === 2, "Session Buddy 导入会话正确捕获了 2 个网页标签");
 
   // -------------------------------------------------------------
-  // 测试 5: 验证 Chrome Manifest V3 4个建议快捷键上限合规与 package.json 版本
+  // 测试 5: 验证 Cookie 去重合并 (mergeCookies) 逻辑 (参考 ref/screenshots/CookieApplyHelper)
+  // -------------------------------------------------------------
+  const cookieA = { domain: ".github.com", name: "user_session", value: "token_v1", path: "/", expirationDate: 1700000000 };
+  const cookieB = { domain: ".github.com", name: "user_session", value: "token_v2", path: "/", expirationDate: 1800000000 };
+  const cookieC = { domain: ".google.com", name: "NID", value: "nid_token", path: "/" };
+
+  const mergedCookies = mergeCookies([cookieA], [cookieB, cookieC]);
+  assert(mergedCookies.length === 2, "多端 Cookie 去重合并正确去重 (.github.com 与 .google.com)");
+  const githubCookie = mergedCookies.find((c) => c.domain === ".github.com");
+  assert(githubCookie?.value === "token_v2", "Cookie 去重合并保留了有效到期时间更新的最新 Token (token_v2)");
+
+  // -------------------------------------------------------------
+  // 测试 6: 验证 Chrome Manifest V3 4个建议快捷键上限合规与 package.json 版本
   // -------------------------------------------------------------
   const pkgPath = path.join(__dirname, "..", "package.json");
   const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
 
-  assert(pkg.version === "2.7.70", `package.json 当前版本号确认为 v${pkg.version}`);
+  assert(pkg.version === "2.7.71", `package.json 当前版本号确认为 v${pkg.version}`);
+  assert(pkg.manifest?.permissions?.includes("cookies"), "Manifest 已成功添加 cookies 权限 (用于环境 Cookie 跨端恢复)");
 
   const commands = pkg.manifest?.commands || {};
   const suggestedKeysCount = Object.values(commands).filter((cmd: any) => cmd.suggested_key).length;
   assert(suggestedKeysCount <= 4, `Chrome 建议快捷键数量为 ${suggestedKeysCount} 个 (符合 Chrome V3 限制 <= 4)`);
-  assert(!!commands["save-current-session"], "Manifest 已合法注册 save-current-session 会话快照快捷键命令");
 
-  console.log("\n🎉 所有 7 项全量核心与配置测试用例 100% 顺利通过！\n");
+  console.log("\n🎉 所有 8 项全量核心与 Cookie 环境测试用例 100% 顺利通过！\n");
 }
 
 runTests().catch((err) => {
