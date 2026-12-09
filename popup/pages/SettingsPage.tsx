@@ -341,6 +341,15 @@ export const SettingsPage: React.FC = () => {
             />
             <span>自动清洗分析类 Cookie (_ga / _gid / _clck)</span>
           </label>
+
+          <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", gridColumn: "span 2" }}>
+            <input
+              type="checkbox"
+              checked={!!settings.autoMergeCookies}
+              onChange={(e) => updateSettings((prev: any) => ({ ...prev, autoMergeCookies: e.target.checked }))}
+            />
+            <span>自动覆盖融合相同账号 Cookie (默认关闭：跨设备 Cookie 自动归档为独立设备账号快照，支持一键无感切换)</span>
+          </label>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px", marginTop: "4px" }}>

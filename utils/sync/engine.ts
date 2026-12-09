@@ -348,8 +348,31 @@ export async function runFullSync(): Promise<{ success: boolean; message: string
     await provider.push(pushPayload);
     await saveCloudDataToLocal(mergedBase);
 
-    // 4. 后台同步写回书签、会话、历史记录与 Cookie 到本机持久化存储区
-    if (mergedCookies.length > 0) {
+    // 4. 后台同步写回书签、会话、历史记录与 Cookie 到本机持久化存储区 (默认多账号隔离归档为设备 Profile)
+    if (remoteRaw.cookies && remoteRaw.cookies.length > 0) {
+      if (typeof chrome !== "undefined" && chrome.storage?.local) {
+        chrome.storage.local.get("openclip_cookie_profiles", async (res) => {
+          const existingProfiles: any[] = res.openclip_cookie_profiles || [];
+          const remoteDevName = remoteRaw.deviceName || "远端设备";
+          const profileId = `profile_remote_${remoteRaw.deviceId || "peer"}`;
+
+          const newProfile = {
+            id: profileId,
+            name: `💻 ${remoteDevName} 账号环境`,
+            createdAt: new Date().toISOString(),
+            cookies: remoteRaw.cookies,
+          };
+
+          const filtered = existingProfiles.filter((p) => p.id !== profileId);
+          await chrome.storage.local.set({
+            openclip_cookie_profiles: [newProfile, ...filtered],
+          });
+        });
+      }
+    }
+
+    // 仅当用户主动开启“自动融合覆盖相同账号”时，才将合并后的 Cookie 写入本地浏览器 Jar 库
+    if (mergedCookies.length > 0 && sysSettings.autoMergeCookies) {
       await importCookies(mergedCookies);
     }
     if (mergedSessions.length > 0 && modalities.sessions !== false) {

@@ -298,7 +298,7 @@ async function runTests() {
   const pkgPath = path.join(__dirname, "..", "package.json");
   const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
 
-  assert(pkg.version === "2.7.77", `package.json 当前版本号确认为 v${pkg.version}`);
+  assert(pkg.version === "2.7.78", `package.json 当前版本号确认为 v${pkg.version}`);
   assert(pkg.manifest?.permissions?.includes("cookies"), "Manifest 已成功添加 cookies 权限 (用于环境 Cookie 跨端恢复)");
 
   const commands = pkg.manifest?.commands || {};

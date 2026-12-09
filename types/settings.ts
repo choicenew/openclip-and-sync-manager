@@ -55,6 +55,7 @@ export const defaultSettings = {
     cookies: true,
   },
   enableCookieSync: true,
+  autoMergeCookies: false, // 默认 false: 跨设备 Cookie 自动隔离归档为设备账号快照，支持一键无感切换，避免账户A与账户B互相冲刷
   syncCookieDomains: "", // 域名白名单过滤（如 .github.com, .dev.local），为空表示同步所有域名
   filterAnalyticsCookies: true, // 自动清洗 _ga, _gid 等无用分析 Cookie
   syncDeviceFilter: "all",
