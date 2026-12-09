@@ -245,7 +245,7 @@ export function filterPayloadForProvider(
   payload: MultiModalSyncPayload,
   providerKey: "chrome" | "webdav" | "onedrive" | "googledrive" | "gist" | "s3" | "customRest",
   syncSettingsVal: any,
-  globalModalities: { clipboard: boolean; bookmarks: boolean; sessions: boolean; history: boolean; extensions: boolean },
+  globalModalities: { clipboard: boolean; bookmarks: boolean; sessions: boolean; history: boolean; extensions: boolean; cookies?: boolean },
 ): MultiModalSyncPayload {
   const pMods = syncSettingsVal?.providerModalities?.[providerKey] || {
     clipboard: true,
@@ -253,6 +253,7 @@ export function filterPayloadForProvider(
     sessions: true,
     history: true,
     extensions: true,
+    cookies: true,
   };
 
   const allowClipboard = globalModalities.clipboard && pMods.clipboard;
@@ -260,6 +261,7 @@ export function filterPayloadForProvider(
   const allowSessions = globalModalities.sessions && pMods.sessions;
   const allowHistory = globalModalities.history && pMods.history;
   const allowExtensions = globalModalities.extensions && pMods.extensions;
+  const allowCookies = (globalModalities.cookies !== false) && (pMods.cookies !== false);
 
   return {
     ...payload,
@@ -268,6 +270,7 @@ export function filterPayloadForProvider(
     sessions: allowSessions ? payload.sessions : [],
     history: allowHistory ? payload.history : [],
     extensions: allowExtensions ? payload.extensions : [],
+    cookies: allowCookies ? payload.cookies : [],
   };
 }
 

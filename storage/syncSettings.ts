@@ -6,6 +6,7 @@ export interface ModalityPermissions {
   sessions: boolean;
   history: boolean;
   extensions: boolean;
+  cookies: boolean;
 }
 
 export const DEFAULT_MODALITY_PERMISSIONS: ModalityPermissions = {
@@ -14,6 +15,7 @@ export const DEFAULT_MODALITY_PERMISSIONS: ModalityPermissions = {
   sessions: true,
   history: true,
   extensions: true,
+  cookies: true,
 };
 
 export interface SyncSettings {

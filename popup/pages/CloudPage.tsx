@@ -146,6 +146,7 @@ export const CloudPage: React.FC = () => {
     { key: "sessions", label: "会话" },
     { key: "history", label: "历史" },
     { key: "extensions", label: "扩展" },
+    { key: "cookies", label: "Cookie" },
   ];
 
   return (

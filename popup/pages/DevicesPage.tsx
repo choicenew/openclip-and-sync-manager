@@ -573,9 +573,9 @@ export const DevicesPage: React.FC = () => {
                 />
               </div>
 
-              {/* 6 大模态数据源拉取选择器 (含 Tab Groups) */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "6px", fontSize: "11px" }}>
-                {(["clipboard", "bookmarks", "history", "sessions", "tabGroups", "extensions"] as const).map((mod) => (
+              {/* 7 大模态数据源拉取选择器 (含 Cookie 与 Tab Groups) */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "6px", fontSize: "11px" }}>
+                {(["clipboard", "bookmarks", "history", "sessions", "tabGroups", "extensions", "cookies"] as const).map((mod) => (
                   <div key={mod} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                     <span style={{ fontSize: "10px", color: "var(--text-dimmed)", textTransform: "capitalize" }}>{mod} 源:</span>
                     <select
