@@ -1,205 +1,332 @@
-import { Box, Checkbox, Divider, Group, rem, Stack, Text, Title, Tooltip } from "@mantine/core";
-import { modals } from "@mantine/modals";
-import { IconFold, IconStar, IconTrash } from "@tabler/icons-react";
-import { useAtomValue } from "jotai";
-import { useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
-import AutoSizer from "react-virtualized-auto-sizer";
-import { FixedSizeList } from "react-window";
+import { arrayMove } from "@dnd-kit/sortable";
+import { useAtom } from "jotai";
+import React, { useEffect, useMemo, type ReactNode } from "react";
 
 import { useEntryListNavigation } from "~popup/hooks/useEntryListNavigation";
 import { useSet } from "~popup/hooks/useSet";
-import { favoriteEntryIdsAtom, searchAtom } from "~popup/states/atoms";
+import {
+  favoriteEntryIdsAtom,
+  pinnedEntryIdsAtom,
+  searchAtom,
+  settingsAtom,
+} from "~popup/states/atoms";
 import { handleMutation } from "~popup/utils/mutation";
 import { addFavoriteEntryIds, deleteFavoriteEntryIds } from "~storage/favoriteEntryIds";
+import { addPinnedEntryIds, deletePinnedEntryIds } from "~storage/pinnedEntryIds";
+import { setSettings } from "~storage/settings";
+import { addTagToEntry } from "~storage/entryIdToTags";
 import type { Entry } from "~types/entry";
-import { deleteEntries } from "~utils/storage";
-import { defaultBorderColor } from "~utils/sx";
+import { _setEntries, deleteEntries } from "~utils/storage";
 
-import { CommonActionIcon } from "./CommonActionIcon";
 import { EntryRow } from "./EntryRow";
 import { KeyboardHint } from "./KeyboardHint";
-import { MergeModalContent } from "./modals/MergeModalContent";
 
 interface Props {
   entries: Entry[];
   noEntriesOverlay: ReactNode;
 }
 
-const EntryRowRenderer = ({
-  data,
-  index,
-  style,
+const SortableEntryRow = ({
+  entry,
+  selectedEntryIds,
+  isKeyboardSelected,
 }: {
-  data: {
-    entries: Entry[];
-    selectedEntryIds: Set<string>;
-    selectedEntryIndex: number;
-  };
-  index: number;
-  style: CSSProperties;
+  entry: Entry;
+  selectedEntryIds: Set<string>;
+  isKeyboardSelected: boolean;
 }) => {
-  const entry = data.entries[index]!;
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: entry.id,
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.3 : 1,
+    zIndex: isDragging ? 99 : 1,
+    touchAction: "none",
+  };
 
   return (
-    <Box style={style}>
+    <div ref={setNodeRef} style={style}>
       <EntryRow
         entry={entry}
-        selectedEntryIds={data.selectedEntryIds}
-        isKeyboardSelected={index === data.selectedEntryIndex}
+        selectedEntryIds={selectedEntryIds}
+        isKeyboardSelected={isKeyboardSelected}
+        dragHandleRef={setActivatorNodeRef}
+        dragHandleProps={{ ...attributes, ...listeners }}
       />
-    </Box>
+    </div>
   );
 };
 
-export const EntryList = ({ entries, noEntriesOverlay }: Props) => {
-  const favoriteEntryIds = useAtomValue(favoriteEntryIdsAtom) || [];
-  const favoriteEntryIdsSet = new Set<string>(favoriteEntryIds);
-  const search = useAtomValue(searchAtom);
-  const { listRef, selectedEntryIndex } = useEntryListNavigation(entries);
+export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) => {
+  const safeEntries = entries || [];
+  const [favoriteEntryIds] = useAtom(favoriteEntryIdsAtom);
+  const favoriteEntryIdsSet = new Set<string>(favoriteEntryIds || []);
+  const [pinnedEntryIds] = useAtom(pinnedEntryIdsAtom);
+  const pinnedEntryIdsSet = new Set<string>(pinnedEntryIds || []);
+  const [search] = useAtom(searchAtom);
+  const [settings, setSettingsState] = useAtom(settingsAtom);
+  const { listRef, selectedEntryIndex } = useEntryListNavigation(safeEntries);
 
   const selectedEntryIds = useSet<string>();
-  const entryIdsStringified = useMemo(() => JSON.stringify(entries.map(({ id }) => id)), [entries]);
+  const entryIdsStringified = useMemo(() => JSON.stringify(safeEntries.map(({ id }) => id)), [safeEntries]);
+
+  // 原生 ElementFromPoint 坐标推演拖拽状态
+  const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
+  const draggingIndexRef = React.useRef<number | null>(null);
+  draggingIndexRef.current = draggingIndex;
+
+  const handlePointerDownHandle = (e: React.PointerEvent, index: number) => {
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+    setDraggingIndex(index);
+    draggingIndexRef.current = index;
+  };
+
+  useEffect(() => {
+    const handleGlobalPointerMove = async (e: PointerEvent) => {
+      const currentDragIdx = draggingIndexRef.current;
+      if (currentDragIdx === null) return;
+
+      // 使用浏览器原生的 elementFromPoint 绕过 pointerCapture 对周围元素的屏蔽
+      const element = document.elementFromPoint(e.clientX, e.clientY);
+      const rowElement = element?.closest("[data-entry-index]");
+      if (rowElement) {
+        const targetIdxStr = rowElement.getAttribute("data-entry-index");
+        if (targetIdxStr !== null) {
+          const targetIndex = Number(targetIdxStr);
+          if (!isNaN(targetIndex) && targetIndex !== currentDragIdx) {
+            const nextEntries = arrayMove(safeEntries, currentDragIdx, targetIndex);
+            draggingIndexRef.current = targetIndex;
+            setDraggingIndex(targetIndex);
+            await _setEntries(nextEntries);
+          }
+        }
+      }
+    };
+
+    const handleGlobalPointerUp = (e: PointerEvent) => {
+      try {
+        if (e.currentTarget && (e.currentTarget as any).hasPointerCapture?.(e.pointerId)) {
+          (e.currentTarget as any).releasePointerCapture(e.pointerId);
+        }
+      } catch {}
+      setDraggingIndex(null);
+      draggingIndexRef.current = null;
+    };
+
+    window.addEventListener("pointermove", handleGlobalPointerMove);
+    window.addEventListener("pointerup", handleGlobalPointerUp);
+    window.addEventListener("mouseup", handleGlobalPointerUp);
+
+    return () => {
+      window.removeEventListener("pointermove", handleGlobalPointerMove);
+      window.removeEventListener("pointerup", handleGlobalPointerUp);
+      window.removeEventListener("mouseup", handleGlobalPointerUp);
+    };
+  }, [safeEntries]);
 
   useEffect(() => {
     selectedEntryIds.clear();
   }, [entryIdsStringified]);
 
+  const handleBatchDelete = () => {
+    if (selectedEntryIds.size === 0) return;
+    if (window.confirm(`确定要彻底删除选中的 ${selectedEntryIds.size} 条记录吗？`)) {
+      handleMutation(() =>
+        deleteEntries(
+          Array.from(selectedEntryIds).filter(
+            (selectedEntryId) => !favoriteEntryIdsSet.has(selectedEntryId),
+          ),
+        ),
+      )();
+      selectedEntryIds.clear();
+    }
+  };
+
+  const handleBatchCopy = () => {
+    if (selectedEntryIds.size === 0) return;
+    const selectedEntries = safeEntries.filter((e) => selectedEntryIds.has(e.id));
+    const combinedText = selectedEntries.map((e) => e.content).join("\n\n");
+    navigator.clipboard.writeText(combinedText);
+  };
+
+  const handleToggleSortOrder = async () => {
+    const nextOrder =
+      settings.sortOrder === "desc"
+        ? "asc"
+        : settings.sortOrder === "asc"
+        ? "custom"
+        : "desc";
+    const updated = { ...settings, sortOrder: nextOrder };
+    setSettingsState(updated);
+    await setSettings(updated);
+  };
+
   return (
-    <Stack
-      h="100%"
-      spacing={0}
-      sx={(theme) => ({
-        borderStyle: "solid",
-        borderWidth: "1px",
-        borderColor: defaultBorderColor(theme),
-        borderRadius: theme.radius.sm,
-      })}
-    >
-      <Group align="center" spacing="sm" noWrap px="sm" h={32}>
-        <Checkbox
-          size="xs"
-          sx={(theme) => ({
-            ".mantine-Checkbox-input:hover": {
-              borderColor: theme.fn.primaryColor(),
-            },
-          })}
-          checked={selectedEntryIds.size > 0 && selectedEntryIds.size === entries.length}
-          indeterminate={selectedEntryIds.size > 0 && selectedEntryIds.size < entries.length}
-          onChange={() =>
-            selectedEntryIds.size === 0
-              ? entries.forEach((entry) => selectedEntryIds.add(entry.id))
-              : selectedEntryIds.clear()
-          }
-        />
-        <Group align="center" w="100%" position="apart">
-          <Group align="center" spacing={0}>
-            <Tooltip label={<Text fz="xs">Favorite</Text>} disabled={selectedEntryIds.size === 0}>
-              <CommonActionIcon
-                disabled={selectedEntryIds.size === 0}
-                onClick={handleMutation(() =>
-                  Array.from(selectedEntryIds).every((selectedEntryId) =>
-                    favoriteEntryIdsSet.has(selectedEntryId),
-                  )
-                    ? deleteFavoriteEntryIds(Array.from(selectedEntryIds))
-                    : addFavoriteEntryIds(Array.from(selectedEntryIds)),
-                )}
-              >
-                <IconStar size="1rem" />
-              </CommonActionIcon>
-            </Tooltip>
-            <Tooltip label={<Text fz="xs">Delete</Text>} disabled={selectedEntryIds.size === 0}>
-              <CommonActionIcon
-                disabled={selectedEntryIds.size === 0}
-                onClick={() =>
-                  modals.openConfirmModal({
-                    title: <Title order={5}>Delete Items</Title>,
-                    children: (
-                      <Text fz="xs" mb="xs">
-                        Are you sure you want to delete all selected items? Favorited items will not
-                        be deleted.
-                      </Text>
-                    ),
-                    labels: { confirm: "Delete", cancel: "Cancel" },
-                    confirmProps: { color: "red", size: "xs" },
-                    cancelProps: { size: "xs" },
-                    onConfirm: handleMutation(() =>
-                      deleteEntries(
-                        Array.from(selectedEntryIds).filter(
-                          (selectedEntryId) => !favoriteEntryIdsSet.has(selectedEntryId),
-                        ),
-                      ),
-                    ),
-                  })
-                }
-              >
-                <IconTrash size="1rem" />
-              </CommonActionIcon>
-            </Tooltip>
-            {/* https://github.com/clauderic/dnd-kit/issues/1043 */}
-            {process.env.PLASMO_TARGET !== "firefox-mv2" && (
-              <Tooltip label={<Text fz="xs">Merge</Text>} disabled={selectedEntryIds.size < 2}>
-                <CommonActionIcon
-                  disabled={selectedEntryIds.size < 2}
-                  onClick={() =>
-                    modals.open({
-                      padding: 0,
-                      size: "xl",
-                      withCloseButton: false,
-                      children: (
-                        <MergeModalContent
-                          initialEntries={entries.filter((entry) => selectedEntryIds.has(entry.id))}
-                        />
-                      ),
-                    })
-                  }
-                >
-                  <IconFold size="1rem" />
-                </CommonActionIcon>
-              </Tooltip>
-            )}
-          </Group>
-          <Text fz="xs">
-            {selectedEntryIds.size} of {entries.length} selected
-          </Text>
-        </Group>
-      </Group>
-      <Divider sx={(theme) => ({ borderColor: defaultBorderColor(theme) })} />
-      <Box sx={{ flex: "auto" }}>
-        {entries.length === 0 ? (
+    <div
+      className="native-card"
+      style={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        padding: 0,
+        overflow: "hidden",
+      }}>
+      {/* 顶部工具栏 Toolbar */}
+      <div
+        className="flex-between"
+        style={{
+          height: "32px",
+          padding: "0 10px",
+          borderBottom: "1px solid var(--border-color)",
+          backgroundColor: "rgba(0, 0, 0, 0.02)",
+        }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "4px 4px 4px 0",
+              cursor: "pointer",
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (selectedEntryIds.size === 0) {
+                safeEntries.forEach((entry) => selectedEntryIds.add(entry.id));
+              } else {
+                selectedEntryIds.clear();
+              }
+            }}>
+            <input
+              type="checkbox"
+              checked={selectedEntryIds.size > 0 && selectedEntryIds.size === safeEntries.length}
+              onChange={() => {}}
+              style={{
+                width: "16px",
+                height: "16px",
+                cursor: "pointer",
+                accentColor: "var(--primary-color, #6366f1)",
+              }}
+            />
+          </div>
+
+          <button
+            className="native-btn native-btn-sm native-btn-subtle"
+            disabled={selectedEntryIds.size === 0}
+            title="一键批量复制所选条目的文本内容"
+            onClick={handleBatchCopy}>
+            📋 批量复制
+          </button>
+
+          <button
+            className="native-btn native-btn-sm native-btn-subtle"
+            disabled={selectedEntryIds.size === 0}
+            title="固定 / 解除固定"
+            onClick={handleMutation(() =>
+              Array.from(selectedEntryIds).every((selectedEntryId) =>
+                pinnedEntryIdsSet.has(selectedEntryId),
+              )
+                ? deletePinnedEntryIds(Array.from(selectedEntryIds))
+                : addPinnedEntryIds(Array.from(selectedEntryIds)),
+            )}>
+            📌 固定
+          </button>
+
+          <button
+            className="native-btn native-btn-sm native-btn-subtle"
+            disabled={selectedEntryIds.size === 0}
+            title="收藏 / 移出收藏"
+            onClick={handleMutation(() =>
+              Array.from(selectedEntryIds).every((selectedEntryId) =>
+                favoriteEntryIdsSet.has(selectedEntryId),
+              )
+                ? deleteFavoriteEntryIds(Array.from(selectedEntryIds))
+                : addFavoriteEntryIds(Array.from(selectedEntryIds)),
+            )}>
+            ⭐ 收藏
+          </button>
+
+          <button
+            className="native-btn native-btn-sm"
+            style={{ backgroundColor: "#ef4444" }}
+            disabled={selectedEntryIds.size === 0}
+            title="批量彻底删除"
+            onClick={handleBatchDelete}>
+            🗑️ 删除
+          </button>
+
+          {/* 自由选择正序 / 倒序 / 手动固定序排列按钮 */}
+          <button
+            className="native-btn native-btn-sm native-btn-subtle"
+            title="点击一键切换：最新在前(降序) / 最旧在前(升序) / 手动固定序(拖拽自定义)"
+            onClick={handleToggleSortOrder}>
+            {settings.sortOrder === "asc"
+              ? "⇅ 最旧在前(升序)"
+              : settings.sortOrder === "custom"
+              ? "🖐️ 手动固定序"
+              : "⇅ 最新在前(降序)"}
+          </button>
+        </div>
+
+        <div style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
+          已选 {selectedEntryIds.size} / 共 {safeEntries.length} 条
+        </div>
+      </div>
+
+      {/* 主列表滚动区域 */}
+      <div style={{ flex: 1, position: "relative", overflowY: "auto" }}>
+        {safeEntries.length === 0 ? (
           noEntriesOverlay
         ) : (
-          <AutoSizer>
-            {({ height, width }) => (
-              <FixedSizeList
-                ref={listRef}
-                height={height}
-                width={width}
-                itemData={{ entries, selectedEntryIds, selectedEntryIndex }}
-                itemCount={entries.length}
-                itemSize={33}
-              >
-                {EntryRowRenderer}
-              </FixedSizeList>
-            )}
-          </AutoSizer>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {safeEntries.map((entry, index) => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                index={index}
+                selectedEntryIds={selectedEntryIds}
+                isKeyboardSelected={index === selectedEntryIndex}
+                isDragging={draggingIndex === index}
+                onHandlePointerDown={(e) => handlePointerDownHandle(e, index)}
+              />
+            ))}
+          </div>
         )}
-      </Box>
-      {(entries.length > 0 || search.length > 0) && (
-        <>
-          <Divider sx={(theme) => ({ borderColor: defaultBorderColor(theme) })} />
-          {/* The extra padding offsets the list viewport so its overflow cut lands mid-row
-              instead of on a row divider, which would stack against the divider above. */}
-          <Group align="center" spacing="md" noWrap px="sm" py={rem(6)}>
-            {entries.length > 0 && (
-              <>
-                <KeyboardHint keys={["↑", "↓"]} label="Navigate" />
-                <KeyboardHint keys={["↵"]} label="Copy" />
-              </>
-            )}
-            {search.length > 0 && <KeyboardHint keys={["Esc"]} label="Clear search" />}
-          </Group>
-        </>
+      </div>
+
+      {/* 底部按键提示面板 */}
+      {(safeEntries.length > 0 || search.length > 0) && (
+        <div
+          className="flex-between"
+          style={{
+            padding: "4px 10px",
+            borderTop: "1px solid var(--border-color)",
+            backgroundColor: "rgba(0, 0, 0, 0.02)",
+            fontSize: "11px",
+          }}>
+          {safeEntries.length > 0 && (
+            <div style={{ display: "flex", gap: "10px" }}>
+              <KeyboardHint keys={["↑", "↓"]} label="选择" />
+              <KeyboardHint keys={["↵"]} label="复制" />
+            </div>
+          )}
+          {search.length > 0 && <KeyboardHint keys={["Esc"]} label="清空搜索" />}
+        </div>
       )}
-    </Stack>
+    </div>
   );
 };

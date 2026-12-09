@@ -30,6 +30,7 @@ export const defaultBlacklistRules: BlacklistRule[] = [
 // DO NOT REUSE DEPRECATED FIELDS.
 export const defaultSettings = {
   sortItemsBy: ItemSortOption.Enum.DateLastCopied,
+  sortOrder: "desc" as "desc" | "asc" | "custom", // "desc": 最新在前 (倒序), "asc": 最旧在前 (正序), "custom": 手动拖拽序
   storageLocation: StorageLocation.Enum.Local,
   totalItemsBadge: true,
   pasteFromContextMenu: true,
@@ -40,13 +41,50 @@ export const defaultSettings = {
   themeV2: "system",
   localItemLimit: null,
   localItemCharacterLimit: null,
-  historyRetentionDays: null,
+  historyRetentionDays: 30,
   enableCompression: true,
   enableBlacklistFilter: false,
   blacklistRules: defaultBlacklistRules,
+  deduplicateEntries: true,
+  syncModalities: {
+    clipboard: true,
+    bookmarks: true,
+    sessions: true,
+    history: true,
+    extensions: true,
+    cookies: true,
+  },
+  enableCookieSync: true,
+  autoMergeCookies: false, // 默认 false: 跨设备 Cookie 自动隔离归档为设备账号快照，支持一键无感切换，避免账户A与账户B互相冲刷
+  syncCookieDomains: "", // 域名白名单过滤（如 .github.com, .dev.local），为空表示同步所有域名
+  filterAnalyticsCookies: true, // 自动清洗 _ga, _gid 等无用分析 Cookie
   syncDeviceFilter: "all",
   displayMode: DisplayMode.Enum.Popup,
   language: "auto",
+  sessionAutoSaveIntervalMinutes: 30, // 默认每 30 分钟定时自动快照，0 为关闭
+  sessionAutoSaveOnStartup: true,
+  sessionAutoSaveOnShutdown: true,
+  sessionIgnoreUrls: "https://example.com/*\nhttps://example.net/*",
+  sessionMinTabCount: 1,
+  sessionSaveWindowMode: "current", // "current" | "all"
+  // E2EE 端到端零知识加密
+  e2eeEnabled: false,
+  e2eePassphrase: "",
+  // P2P 局域网直连同步
+  p2pEnabled: false,
+  p2pRoomKey: "",
+  // 智能分类、脱敏与 TTL 清除
+  autoClassifyEntries: true,
+  autoMaskSensitiveData: true,
+  sensitiveDataTTLMinutes: 0, // 0 表示不自动销毁，>0 表示分钟数
+  // 全局 CMD/Alt+K 浮动快捷搜索框
+  enableOmniboxSearch: true,
+  // 多模态与快捷工具开关
+  enableImagePreview: true,
+  enableJsonFormatting: true,
+  enableQRCode: true,
+  // 标签页挂起与休眠
+  autoTabSuspendMinutes: 0, // 0 表示不自动挂起，>0 表示闲置分钟数
 };
 
 export const BlacklistRuleSchema = z.object({
@@ -56,9 +94,19 @@ export const BlacklistRuleSchema = z.object({
   enabled: z.boolean(),
 });
 
+export const SyncModalitiesSchema = z.object({
+  clipboard: z.boolean().default(true),
+  bookmarks: z.boolean().default(true),
+  sessions: z.boolean().default(true),
+  history: z.boolean().default(true),
+  extensions: z.boolean().default(true),
+  cookies: z.boolean().default(true),
+});
+
 export const Settings = z
   .object({
     sortItemsBy: ItemSortOption.default(defaultSettings.sortItemsBy),
+    sortOrder: z.enum(["desc", "asc", "custom"]).default(defaultSettings.sortOrder),
     storageLocation: StorageLocation.default(defaultSettings.storageLocation),
     totalItemsBadge: z.boolean().default(defaultSettings.totalItemsBadge),
     pasteFromContextMenu: z.boolean().default(defaultSettings.pasteFromContextMenu),
@@ -73,9 +121,29 @@ export const Settings = z
     enableCompression: z.boolean().default(defaultSettings.enableCompression),
     enableBlacklistFilter: z.boolean().default(defaultSettings.enableBlacklistFilter),
     blacklistRules: z.array(BlacklistRuleSchema).default(defaultSettings.blacklistRules),
+    deduplicateEntries: z.boolean().default(defaultSettings.deduplicateEntries),
+    syncModalities: SyncModalitiesSchema.default(defaultSettings.syncModalities),
     syncDeviceFilter: z.string().default(defaultSettings.syncDeviceFilter),
     displayMode: DisplayMode.default(defaultSettings.displayMode),
     language: z.string().default(defaultSettings.language),
+    sessionAutoSaveIntervalMinutes: z.number().default(defaultSettings.sessionAutoSaveIntervalMinutes),
+    sessionAutoSaveOnStartup: z.boolean().default(defaultSettings.sessionAutoSaveOnStartup),
+    sessionAutoSaveOnShutdown: z.boolean().default(defaultSettings.sessionAutoSaveOnShutdown),
+    sessionIgnoreUrls: z.string().default(defaultSettings.sessionIgnoreUrls),
+    sessionMinTabCount: z.number().default(defaultSettings.sessionMinTabCount),
+    sessionSaveWindowMode: z.string().default(defaultSettings.sessionSaveWindowMode),
+    e2eeEnabled: z.boolean().default(defaultSettings.e2eeEnabled),
+    e2eePassphrase: z.string().default(defaultSettings.e2eePassphrase),
+    p2pEnabled: z.boolean().default(defaultSettings.p2pEnabled),
+    p2pRoomKey: z.string().default(defaultSettings.p2pRoomKey),
+    autoClassifyEntries: z.boolean().default(defaultSettings.autoClassifyEntries),
+    autoMaskSensitiveData: z.boolean().default(defaultSettings.autoMaskSensitiveData),
+    sensitiveDataTTLMinutes: z.number().default(defaultSettings.sensitiveDataTTLMinutes),
+    autoTabSuspendMinutes: z.number().default(defaultSettings.autoTabSuspendMinutes),
+    enableOmniboxSearch: z.boolean().default(defaultSettings.enableOmniboxSearch),
+    enableImagePreview: z.boolean().default(defaultSettings.enableImagePreview),
+    enableJsonFormatting: z.boolean().default(defaultSettings.enableJsonFormatting),
+    enableQRCode: z.boolean().default(defaultSettings.enableQRCode),
   })
   .default(defaultSettings);
 export type Settings = z.infer<typeof Settings>;

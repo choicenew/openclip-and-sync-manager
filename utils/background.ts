@@ -10,6 +10,21 @@ export const watchClipboard = (
 ) => {
   let pushing = false;
   let fetching = false;
+  let lastContent: string | null = null;
+
+  const getTextarea = (): HTMLTextAreaElement => {
+    let textarea = d.getElementById("offscreen-clipboard-textarea") as HTMLTextAreaElement;
+    if (!textarea) {
+      textarea = d.createElement("textarea");
+      textarea.id = "offscreen-clipboard-textarea";
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      textarea.style.top = "-9999px";
+      textarea.style.left = "-9999px";
+      d.body.appendChild(textarea);
+    }
+    return textarea;
+  };
 
   w.addEventListener(
     "paste",
@@ -22,12 +37,16 @@ export const watchClipboard = (
 
       const curr = e.clipboardData.getData("text/plain");
 
+      if (!curr || curr === lastContent) {
+        return;
+      }
+
       try {
         pushing = true;
-
+        lastContent = curr;
         await cb(curr);
       } catch (e) {
-        console.log(e);
+        console.error("[PasteEvent] Error:", e);
       } finally {
         pushing = false;
       }
@@ -35,6 +54,7 @@ export const watchClipboard = (
     { capture: true },
   );
 
+  // 高效低损耗轮询 (800ms)
   w.setInterval(async () => {
     if (fetching) {
       return;
@@ -42,12 +62,43 @@ export const watchClipboard = (
 
     try {
       fetching = true;
+      const isEnabled = await getClipboardMonitorIsEnabled();
+      if (!isEnabled) {
+        return;
+      }
 
-      if (await getClipboardMonitorIsEnabled()) {
-        d.execCommand("paste");
+      let curr = "";
+
+      // 1. 尝试聚焦隐藏 textarea 并执行 execCommand("paste")
+      const textarea = getTextarea();
+      textarea.value = "";
+      textarea.focus();
+      textarea.select();
+
+      try {
+        const success = d.execCommand("paste");
+        if (success || textarea.value) {
+          curr = textarea.value;
+        }
+      } catch {
+        // Fallback
+      }
+
+      // 2. 若仍无内容，尝试 navigator.clipboard.readText()
+      if (!curr && navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+        try {
+          curr = await navigator.clipboard.readText();
+        } catch {
+          // Fallback
+        }
+      }
+
+      if (curr && curr !== lastContent) {
+        lastContent = curr;
+        await cb(curr);
       }
     } catch (e) {
-      console.log(e);
+      console.error("[WatchClipboard] Polling error:", e);
     } finally {
       fetching = false;
     }
@@ -68,16 +119,15 @@ export const watchCloudEntries = async (
 
     try {
       fetching = true;
-
       const refreshToken = await getRefreshToken();
       if (refreshToken !== null) {
         const result = await db.queryOnce({ entries: {} });
-        await cb(result.data.entries as CloudEntry[]);
+        await cb((result.data.entries as CloudEntry[]) || []);
       }
     } catch (e) {
-      console.log(e);
+      console.error("[WatchCloudEntries] Polling error:", e);
     } finally {
       fetching = false;
     }
-  }, 800);
+  }, 60000);
 };

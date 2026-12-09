@@ -2,13 +2,13 @@
   "packageManager": "pnpm@8.15.9",
   "name": "openclip-sync",
   "displayName": "OpenClip Sync - Fast, Secure & Multi-Device Clipboard Manager",
-  "version": "2.6.0",
+  "version": "2.7.78",
   "description": "Powerful multi-device clipboard manager with WebDAV, Chrome Sync, content deduplication and tags.",
   "author": "Open Source Community",
   "scripts": {
     "dev": "plasmo dev",
     "dev:firefox": "plasmo dev --target=firefox-mv2",
-    "build": "plasmo build",
+    "build": "node scripts/bump-version.js && plasmo build",
     "build:firefox": "ts-node scripts/build-firefox-setup.ts && prettier package.json --write && plasmo build --target=firefox-mv2 && ts-node scripts/build-firefox-teardown.ts",
     "package": "plasmo package",
     "package:firefox": "plasmo package --target=firefox-mv2",
@@ -40,6 +40,7 @@
     "react-hook-form": "^7.53.0",
     "react-virtualized-auto-sizer": "^1.0.25",
     "react-window": "^1.8.10",
+    "sharp": "^0.33.5",
     "short-time-ago": "^2.0.0",
     "ts-debounce": "^4.0.0",
     "ts-pattern": "^5.6.2",
@@ -78,7 +79,9 @@
       "bookmarks",
       "history",
       "tabs",
-      "management"
+      "tabGroups",
+      "management",
+      "cookies"
     ],
     "host_permissions": [
       "https://*/*",
@@ -110,7 +113,13 @@
         "suggested_key": {
           "default": "Alt+Shift+V"
         }
+      },
+      "save-current-session": {
+        "description": "Quick Save Current Session Snapshot"
       }
     }
+  },
+  "optionalDependencies": {
+    "@img/sharp-win32-x64": "^0.35.5"
   }
 }

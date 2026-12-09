@@ -20,6 +20,7 @@ import {
   type CloudEntry,
   type DeviceInfo,
 } from "~utils/sync/provider";
+import { decryptE2EEText, encryptE2EEText } from "~utils/crypto/e2ee";
 import { _setEntries, getEntries } from "~utils/storage";
 
 export interface DbData {
@@ -60,11 +61,21 @@ export const getLocalAsCloudData = async (): Promise<CloudData> => {
     settings.localItemCharacterLimit,
   );
 
+  let finalCloudEntries = pruned;
+  if (settings.e2eeEnabled && settings.e2eePassphrase) {
+    finalCloudEntries = await Promise.all(
+      pruned.map(async (ce) => ({
+        ...ce,
+        content: await encryptE2EEText(ce.content, settings.e2eePassphrase),
+      })),
+    );
+  }
+
   const registeredDevices = await registerCurrentDevice(syncSettings);
-  const allDevices = extractDiscoveredDevices({ entries: pruned, settings: [] }, registeredDevices);
+  const allDevices = extractDiscoveredDevices({ entries: finalCloudEntries, settings: [] }, registeredDevices);
 
   return {
-    entries: pruned,
+    entries: finalCloudEntries,
     settings: [],
     devices: allDevices,
   };
@@ -98,11 +109,17 @@ export const saveCloudDataToLocal = async (cloudData: CloudData): Promise<void> 
       continue;
     }
 
-    const existing = entryMap.get(ce.content);
+    // 端到端解密 E2EE 处理
+    let decryptedContent = ce.content;
+    if (ce.content.startsWith("ENC:v1:")) {
+      decryptedContent = await decryptE2EEText(ce.content, settings.e2eePassphrase);
+    }
+
+    const existing = entryMap.get(decryptedContent);
     if (!existing) {
-      entryMap.set(ce.content, {
+      entryMap.set(decryptedContent, {
         id: ce.id,
-        content: ce.content,
+        content: decryptedContent,
         createdAt: ce.createdAt,
         copiedAt: ce.copiedAt || ce.createdAt,
       });
@@ -154,17 +171,32 @@ export const saveCloudDataToLocal = async (cloudData: CloudData): Promise<void> 
   }
 };
 
-// ─── 内部缓存 ───────────────────────────────────────────
+// ─── 内部缓存与 TTL 智能管理 ───────────────────────────────────────────
 let _cache: CloudData | null = null;
 let _connected = false;
+let _cacheTimer: ReturnType<typeof setTimeout> | null = null;
+
+const CACHE_TTL_MS = 5 * 1000; // 5秒无操作后自动立即清空，彻底回收 V8 堆内存开销
+
+const resetCacheTimer = () => {
+  if (_cacheTimer) clearTimeout(_cacheTimer);
+  _cacheTimer = setTimeout(() => {
+    _cache = null;
+    _cacheTimer = null;
+  }, CACHE_TTL_MS);
+};
 
 const ensureCache = async (): Promise<CloudData> => {
-  if (_cache) return _cache;
+  if (_cache) {
+    resetCacheTimer();
+    return _cache;
+  }
   const local = await getLocalAsCloudData();
   const provider = await getActiveProvider();
   if (!provider || !(await provider.isAvailable())) {
     _connected = false;
     _cache = local;
+    resetCacheTimer();
     return _cache;
   }
   _connected = true;
@@ -181,6 +213,7 @@ const ensureCache = async (): Promise<CloudData> => {
     _cache = local;
     await setSyncStatus({ status: "error", message: err?.message || "拉取数据失败" });
   }
+  resetCacheTimer();
   return _cache;
 };
 
@@ -200,6 +233,11 @@ const flushCache = async (): Promise<void> => {
       message: "同步成功",
       itemCount: _cache.entries.length,
     });
+    _cache = null;
+    if (_cacheTimer) {
+      clearTimeout(_cacheTimer);
+      _cacheTimer = null;
+    }
   }
 };
 
@@ -226,25 +264,29 @@ const makeTxEntry = (collection: string, id: string) => ({
 
 // ─── 执行事务 ────────────────────────────────────────────
 const applyOp = (data: CloudData, op: TxOp): void => {
+  if (!data || !op) return;
+  data.entries = data.entries || [];
+  data.settings = data.settings || [];
   const realOp = op.kind === "link" ? op.op : op;
+  if (!realOp) return;
 
   if (realOp.kind === "delete") {
     if (realOp.collection === "entries") {
-      data.entries = data.entries.filter((e) => e.id !== realOp.id);
+      data.entries = data.entries.filter((e) => e && e.id !== realOp.id);
     }
     return;
   }
 
   if (realOp.kind === "update") {
     if (realOp.collection === "entries") {
-      const idx = data.entries.findIndex((e) => e.id === realOp.id);
+      const idx = data.entries.findIndex((e) => e && e.id === realOp.id);
       if (idx >= 0) {
         data.entries[idx] = { ...data.entries[idx]!, ...(realOp.data as any) };
       } else {
         data.entries.push({ id: realOp.id, emailContentHash: realOp.id, ...(realOp.data as any) } as any);
       }
     } else if (realOp.collection === "settings") {
-      const idx = data.settings.findIndex((s) => s.id === realOp.id);
+      const idx = data.settings.findIndex((s) => s && s.id === realOp.id);
       if (idx >= 0) {
         data.settings[idx] = { ...data.settings[idx]!, ...(realOp.data as any) };
       } else {
@@ -295,17 +337,20 @@ const db = {
       settings: [],
     };
 
+    if (!query) return { data: result };
+
     for (const [collection, opts] of Object.entries(query)) {
       const where = (opts as any)?.$?.where as Record<string, unknown> | undefined;
       let items: unknown[];
 
       if (collection === "entries") {
-        items = data.entries.filter((e) => {
+        items = (data?.entries || []).filter((e) => {
+          if (!e) return false;
           if (!where) return true;
           return Object.entries(where).every(([k, v]) => (e as any)[k] === v);
         });
       } else if (collection === "settings") {
-        items = data.settings;
+        items = data?.settings || [];
       } else if (collection === "subscriptions") {
         const provider = await getActiveProvider();
         const available = provider ? await provider.isAvailable() : false;
@@ -322,7 +367,7 @@ const db = {
 
   async transact(ops: TxOp | TxOp[]) {
     const data = await ensureCache();
-    const list = Array.isArray(ops) ? ops : [ops];
+    const list = Array.isArray(ops) ? ops : ops ? [ops] : [];
     list.forEach((op) => applyOp(data, op));
     await flushCache();
   },
@@ -369,6 +414,10 @@ const db = {
   /** 重置缓存，下次访问时重新从 Provider 拉取 */
   invalidateCache() {
     _cache = null;
+    if (_cacheTimer) {
+      clearTimeout(_cacheTimer);
+      _cacheTimer = null;
+    }
   },
 };
 

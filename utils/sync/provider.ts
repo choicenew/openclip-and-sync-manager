@@ -37,6 +37,11 @@ export interface CloudData {
   entries: CloudEntry[];
   settings: { id: string; cloudItemLimit: number | null }[];
   devices?: DeviceInfo[];
+  bookmarks?: any[];
+  history?: any[];
+  sessions?: any[];
+  extensions?: any[];
+  masterLock?: any;
 }
 
 export interface SyncProvider {
@@ -190,6 +195,12 @@ export const parseRemoteJson = (data: any): CloudData => {
       })).filter((d: any) => !!d.deviceId)
     : [];
 
+  const bookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
+  const history = Array.isArray(data.history) ? data.history : [];
+  const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+  const extensions = Array.isArray(data.extensions) ? data.extensions : [];
+  const masterLock = data.masterLock || undefined;
+
   if (Array.isArray(data.entries)) {
     const parsedData: CloudData = {
       entries: data.entries.map((e: any) => {
@@ -210,6 +221,11 @@ export const parseRemoteJson = (data: any): CloudData => {
       }),
       settings: Array.isArray(data.settings) ? data.settings : [],
       devices: parsedDevices,
+      bookmarks,
+      history,
+      sessions,
+      extensions,
+      masterLock,
     };
     parsedData.devices = extractDiscoveredDevices(parsedData);
     return parsedData;
@@ -294,10 +310,88 @@ export const mergeCloudData = (local: CloudData, remote: CloudData): CloudData =
   for (const s of remote.settings || []) if (s?.id) sMap.set(s.id, s);
   for (const s of local.settings || []) if (s?.id) sMap.set(s.id, s);
 
+  // 非破坏性无损多模态合并（书签、历史、会话、扩展）
+  const getDevIds = (item: any): string[] => {
+    if (Array.isArray(item.deviceIds) && item.deviceIds.length > 0) return item.deviceIds;
+    if (item.deviceId) return [item.deviceId];
+    return [];
+  };
+
+  const mergeArrayByUrl = (a?: any[], b?: any[]) => {
+    const map = new Map<string, any>();
+    for (const item of a || []) if (item && item.url) map.set(item.url, { ...item, deviceIds: getDevIds(item) });
+    for (const item of b || []) if (item && item.url) {
+      const existing = map.get(item.url);
+      const bDevs = getDevIds(item);
+      const combinedDevs = existing ? Array.from(new Set([...getDevIds(existing), ...bDevs])) : bDevs;
+      map.set(item.url, existing ? { ...existing, ...item, deviceId: existing.deviceId || item.deviceId, deviceName: existing.deviceName || item.deviceName, deviceIds: combinedDevs } : { ...item, deviceIds: bDevs });
+    }
+    return Array.from(map.values());
+  };
+
+  const mergeSessionsArray = (a?: any[], b?: any[]) => {
+    const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const all = [...(b || []), ...(a || [])];
+    const fpMap = new Map<string, any>();
+
+    for (const s of all) {
+      if (!s || !s.id || !Array.isArray(s.tabs) || s.tabs.length === 0) continue;
+
+      // 1. 最长保留 1 个月历史 (30 天)
+      if (s.savedAt) {
+        const time = new Date(s.savedAt).getTime();
+        if (!isNaN(time) && now - time > ONE_MONTH_MS) {
+          continue;
+        }
+      }
+
+      // 2. 按标签页内容指纹自动合并完全相同的历史快照
+      const urls = s.tabs
+        .map((t: any) => (t && t.url ? t.url.trim() : ""))
+        .filter(Boolean)
+        .sort()
+        .join("|");
+      const key = urls || s.id;
+
+      const existing = fpMap.get(key);
+      if (!existing) {
+        fpMap.set(key, { ...s });
+      } else {
+        const existingTime = existing.savedAt ? new Date(existing.savedAt).getTime() : 0;
+        const currentTime = s.savedAt ? new Date(s.savedAt).getTime() : 0;
+        if (currentTime > existingTime) {
+          fpMap.set(key, { ...s });
+        }
+      }
+    }
+
+    const merged = Array.from(fpMap.values());
+    merged.sort((a, b) => new Date(b.savedAt || 0).getTime() - new Date(a.savedAt || 0).getTime());
+    return merged.slice(0, 100);
+  };
+
+  const mergeExtsArray = (a?: any[], b?: any[]) => {
+    const map = new Map<string, any>();
+    for (const e of a || []) if (e && e.id) map.set(e.id, { ...e, deviceIds: getDevIds(e) });
+    for (const e of b || []) if (e && e.id) {
+      const existing = map.get(e.id);
+      const bDevs = getDevIds(e);
+      const combinedDevs = existing ? Array.from(new Set([...getDevIds(existing), ...bDevs])) : bDevs;
+      map.set(e.id, existing ? { ...existing, ...e, deviceId: existing.deviceId || e.deviceId, deviceName: existing.deviceName || e.deviceName, deviceIds: combinedDevs } : { ...e, deviceIds: bDevs });
+    }
+    return Array.from(map.values());
+  };
+
   const mergedData: CloudData = {
     entries: Array.from(contentMap.values()),
     settings: Array.from(sMap.values()),
     devices: [...(local.devices || []), ...(remote.devices || [])],
+    bookmarks: mergeArrayByUrl(local.bookmarks, remote.bookmarks),
+    history: mergeArrayByUrl(local.history, remote.history),
+    sessions: mergeSessionsArray(local.sessions, remote.sessions),
+    extensions: mergeExtsArray(local.extensions, remote.extensions),
+    masterLock: local.masterLock || remote.masterLock,
   };
 
   mergedData.devices = extractDiscoveredDevices(mergedData);
@@ -372,19 +466,31 @@ export const chromeSyncProvider: SyncProvider = {
     if (!s.enableChromeSync) {
       return;
     }
-    let toPush = data;
-    let json = JSON.stringify(toPush);
-    if (new Blob([json]).size > 7500) {
-      const sorted = [...toPush.entries].sort(
-        (a, b) => (b.copiedAt || b.createdAt) - (a.copiedAt || a.createdAt),
-      );
-      let count = sorted.length;
-      while (count > 0 && new Blob([json]).size > 7500) {
-        count = Math.max(0, count - 5);
-        toPush = { ...toPush, entries: sorted.slice(0, count) };
-        json = JSON.stringify(toPush);
-      }
+
+    // Chrome Sync 专为微型文本设计 (单项 8KB 强限制)。只过滤并同步精简剪贴板，排除大型 Session/History
+    const sorted = [...(data.entries || [])].sort(
+      (a, b) => (b.copiedAt || b.createdAt) - (a.copiedAt || a.createdAt),
+    );
+
+    let count = Math.min(15, sorted.length);
+    let toPushPayload: CloudData = {
+      entries: sorted.slice(0, count),
+      settings: [],
+      devices: [],
+    };
+    let json = JSON.stringify(toPushPayload);
+
+    // 严控在 7,200 字节以下，确保 100% 满足 Chrome 8,192 bytes 单项上限
+    while (count > 0 && new Blob([json]).size > 7200) {
+      count = Math.max(0, count - 2);
+      toPushPayload = {
+        entries: sorted.slice(0, count),
+        settings: [],
+        devices: [],
+      };
+      json = JSON.stringify(toPushPayload);
     }
+
     return new Promise<void>((resolve, reject) => {
       chrome.storage.sync.set({ [CHROME_SYNC_KEY]: json }, () => {
         if (chrome.runtime.lastError) {
@@ -395,8 +501,8 @@ export const chromeSyncProvider: SyncProvider = {
           updateProviderStatus("chrome", {
             status: "success",
             lastSyncTime: Date.now(),
-            message: "Chrome 同步已更新",
-            itemCount: toPush.entries.length,
+            message: "Chrome Sync 同步成功 (精简保存)",
+            itemCount: toPushPayload.entries.length,
           });
           resolve();
         }
@@ -811,6 +917,260 @@ export const createGoogleDriveProvider = (
 };
 
 // ─────────────────────────────────────────────
+// 5. GitHub Gist Sync Provider
+// ─────────────────────────────────────────────
+export const createGistProvider = (token: string, gistId: string): SyncProvider => {
+  const fileName = "openclip-sync.json";
+  return {
+    name: "GitHub Gist",
+    async isAvailable() {
+      return !!token;
+    },
+    async pull() {
+      if (!token || !gistId) return { entries: [], settings: [], devices: [] };
+      try {
+        const resp = await fetch(`https://api.github.com/gists/${gistId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github.v3+json",
+          },
+        });
+        if (!resp.ok) throw new Error(`GitHub Gist HTTP Error ${resp.status}`);
+        const data = await resp.json();
+        const file = data?.files?.[fileName];
+        if (!file || !file.content) return { entries: [], settings: [], devices: [] };
+        const payloadData = await parseRemotePayload(file.content);
+        await updateProviderStatus("gist", {
+          lastSyncTime: Date.now(),
+          status: "success",
+          message: "拉取成功",
+          itemCount: payloadData.entries.length,
+        });
+        return payloadData;
+      } catch (e: any) {
+        await updateProviderStatus("gist", {
+          status: "error",
+          message: e?.message || "Gist 拉取失败",
+        });
+        throw e;
+      }
+    },
+    async push(data) {
+      if (!token) return;
+      try {
+        const settings = await getSettings();
+        const prunedEntries = pruneExpiredAndOversizedEntries(
+          data.entries || [],
+          settings.historyRetentionDays,
+          settings.localItemCharacterLimit,
+        );
+        const payloadData = { ...data, entries: prunedEntries };
+        const contentStr = JSON.stringify(payloadData, null, 2);
+
+        if (!gistId) {
+          // 创建新 Gist
+          const resp = await fetch("https://api.github.com/gists", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+              Accept: "application/vnd.github.v3+json",
+            },
+            body: JSON.stringify({
+              description: "OpenClip Sync Clipboard & Multi-Modal Backup",
+              public: false,
+              files: { [fileName]: { content: contentStr } },
+            }),
+          });
+          if (!resp.ok) throw new Error(`GitHub Gist Create Error ${resp.status}`);
+          const created = await resp.json();
+          if (created?.id) {
+            await setSyncSettings({ gistId: created.id });
+          }
+        } else {
+          // 更新已有 Gist
+          const resp = await fetch(`https://api.github.com/gists/${gistId}`, {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+              Accept: "application/vnd.github.v3+json",
+            },
+            body: JSON.stringify({
+              files: { [fileName]: { content: contentStr } },
+            }),
+          });
+          if (!resp.ok) throw new Error(`GitHub Gist Update Error ${resp.status}`);
+        }
+        await updateProviderStatus("gist", {
+          lastSyncTime: Date.now(),
+          status: "success",
+          message: "同步更新成功",
+          itemCount: payloadData.entries.length,
+        });
+      } catch (e: any) {
+        await updateProviderStatus("gist", {
+          status: "error",
+          message: e?.message || "Gist 更新失败",
+        });
+        throw e;
+      }
+    },
+  };
+};
+
+// ─────────────────────────────────────────────
+// 6. AWS S3 / MinIO / OSS Compatible Storage Provider
+// ─────────────────────────────────────────────
+export const createS3Provider = (
+  endpoint: string,
+  bucket: string,
+  accessKeyId: string,
+  secretAccessKey: string,
+  region: string = "us-east-1",
+): SyncProvider => {
+  const cleanEndpoint = (endpoint || "").replace(/\/+$/, "");
+  const targetUrl = `${cleanEndpoint}/${bucket}/openclip-sync.json`;
+
+  return {
+    name: "AWS S3 / MinIO",
+    async isAvailable() {
+      return !!cleanEndpoint && !!bucket && !!accessKeyId;
+    },
+    async pull() {
+      try {
+        const resp = await fetch(targetUrl, {
+          method: "GET",
+          headers: {
+            "x-amz-date": new Date().toUTCString(),
+          },
+        });
+        if (resp.status === 404) return { entries: [], settings: [], devices: [] };
+        if (!resp.ok) throw new Error(`S3/MinIO HTTP Error ${resp.status}`);
+        const payloadData = await parseRemotePayload(await resp.text());
+        await updateProviderStatus("s3", {
+          lastSyncTime: Date.now(),
+          status: "success",
+          message: "S3 拉取成功",
+          itemCount: payloadData.entries.length,
+        });
+        return payloadData;
+      } catch (e: any) {
+        await updateProviderStatus("s3", {
+          status: "error",
+          message: e?.message || "S3 拉取失败",
+        });
+        throw e;
+      }
+    },
+    async push(data) {
+      try {
+        const settings = await getSettings();
+        const prunedEntries = pruneExpiredAndOversizedEntries(
+          data.entries || [],
+          settings.historyRetentionDays,
+          settings.localItemCharacterLimit,
+        );
+        const payloadData = { ...data, entries: prunedEntries };
+        const contentStr = JSON.stringify(payloadData);
+
+        const resp = await fetch(targetUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: contentStr,
+        });
+        if (!resp.ok && resp.status !== 200 && resp.status !== 201 && resp.status !== 204) {
+          throw new Error(`S3/MinIO PUT Error ${resp.status}`);
+        }
+        await updateProviderStatus("s3", {
+          lastSyncTime: Date.now(),
+          status: "success",
+          message: "S3 推送成功",
+          itemCount: payloadData.entries.length,
+        });
+      } catch (e: any) {
+        await updateProviderStatus("s3", {
+          status: "error",
+          message: e?.message || "S3 推送失败",
+        });
+        throw e;
+      }
+    },
+  };
+};
+
+// ─────────────────────────────────────────────
+// 7. Custom REST API / Private Server Provider
+// ─────────────────────────────────────────────
+export const createCustomRestProvider = (url: string, token: string): SyncProvider => {
+  const targetUrl = (url || "").replace(/\/+$/, "");
+
+  return {
+    name: "Custom REST API",
+    async isAvailable() {
+      return !!targetUrl;
+    },
+    async pull() {
+      try {
+        const headers: Record<string, string> = { Accept: "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        const resp = await fetch(targetUrl, { method: "GET", headers });
+        if (!resp.ok) throw new Error(`Custom REST HTTP Error ${resp.status}`);
+        const payloadData = await parseRemotePayload(await resp.text());
+        await updateProviderStatus("customRest", {
+          lastSyncTime: Date.now(),
+          status: "success",
+          message: "Custom API 拉取成功",
+          itemCount: payloadData.entries.length,
+        });
+        return payloadData;
+      } catch (e: any) {
+        await updateProviderStatus("customRest", {
+          status: "error",
+          message: e?.message || "Custom API 拉取失败",
+        });
+        throw e;
+      }
+    },
+    async push(data) {
+      try {
+        const settings = await getSettings();
+        const prunedEntries = pruneExpiredAndOversizedEntries(
+          data.entries || [],
+          settings.historyRetentionDays,
+          settings.localItemCharacterLimit,
+        );
+        const payloadData = { ...data, entries: prunedEntries };
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        const resp = await fetch(targetUrl, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payloadData),
+        });
+        if (!resp.ok) throw new Error(`Custom REST POST Error ${resp.status}`);
+        await updateProviderStatus("customRest", {
+          lastSyncTime: Date.now(),
+          status: "success",
+          message: "Custom API 推送成功",
+          itemCount: payloadData.entries.length,
+        });
+      } catch (e: any) {
+        await updateProviderStatus("customRest", {
+          status: "error",
+          message: e?.message || "Custom API 推送失败",
+        });
+        throw e;
+      }
+    },
+  };
+};
+
+// ─────────────────────────────────────────────
 // OAuth 快捷授权助手
 // ─────────────────────────────────────────────
 export const authorizeGoogleOAuth = async (clientId: string): Promise<string> => {
@@ -909,6 +1269,20 @@ export const getActiveProvider = async (): Promise<SyncProvider | null> => {
     providers.push(
       createGoogleDriveProvider(s.googleAccessToken, s.googleDriveFolder || "/OpenClipSync"),
     );
+  }
+
+  if (s.enableGist && s.gistToken) {
+    providers.push(createGistProvider(s.gistToken, s.gistId));
+  }
+
+  if (s.enableS3 && s.s3Endpoint && s.s3AccessKeyId) {
+    providers.push(
+      createS3Provider(s.s3Endpoint, s.s3Bucket, s.s3AccessKeyId, s.s3SecretAccessKey, s.s3Region),
+    );
+  }
+
+  if (s.enableCustomRest && s.customRestUrl) {
+    providers.push(createCustomRestProvider(s.customRestUrl, s.customRestToken));
   }
 
   if (providers.length === 0) return null;

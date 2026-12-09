@@ -21,20 +21,21 @@ export type UpdateContextMenusRequestBody = undefined;
 export type UpdateContextMenusResponseBody = Record<PropertyKey, never>;
 
 export const handleUpdateContextMenusRequest = debounce(async () => {
-  const [localEntries, localFavoriteEntryIds, localEntryIdToTags, settings, refreshToken, user] =
-    await Promise.all([
-      getEntries(),
-      getFavoriteEntryIds(),
-      getEntryIdToTags(),
-      getSettings(),
-      getRefreshToken(),
-      db.getAuth(),
-    ]);
+  const settings = await getSettings();
 
   if (!settings.pasteFromContextMenu) {
     chrome.contextMenus.removeAll();
     return;
   }
+
+  const [localEntries, localFavoriteEntryIds, localEntryIdToTags, refreshToken, user] =
+    await Promise.all([
+      getEntries(),
+      getFavoriteEntryIds(),
+      getEntryIdToTags(),
+      getRefreshToken(),
+      db.getAuth(),
+    ]);
 
   let cloudEntries: Entry[] = [];
   let cloudFavoriteEntryIds: string[] = [];
@@ -137,20 +138,20 @@ export const handleUpdateContextMenusRequest = debounce(async () => {
     enabled: allTags.length > 0,
   });
 
-  reversedEntries.slice(0, 20).forEach((entry) =>
+  reversedEntries.slice(0, 10).forEach((entry) =>
     chrome.contextMenus.create({
       parentId: simplePathJoin("paste", "all"),
       id: simplePathJoin("paste", "all", entry.id),
-      title: entry.content || " ",
+      title: (entry.content || " ").slice(0, 80),
       contexts: ["editable"],
     }),
   );
 
-  favoriteEntries.slice(0, 40).forEach((entry) =>
+  favoriteEntries.slice(0, 10).forEach((entry) =>
     chrome.contextMenus.create({
       parentId: simplePathJoin("paste", "favorites"),
       id: simplePathJoin("paste", "favorites", entry.id),
-      title: entry.content || " ",
+      title: (entry.content || " ").slice(0, 80),
       contexts: ["editable"],
     }),
   );
@@ -159,12 +160,12 @@ export const handleUpdateContextMenusRequest = debounce(async () => {
     cloudEntries
       .slice()
       .sort((a, b) => getEntryTimestamp(b, settings) - getEntryTimestamp(a, settings))
-      .slice(0, 40)
+      .slice(0, 10)
       .forEach((entry) =>
         chrome.contextMenus.create({
           parentId: simplePathJoin("paste", "cloud"),
           id: simplePathJoin("paste", "cloud", entry.id),
-          title: entry.content || " ",
+          title: (entry.content || " ").slice(0, 80),
           contexts: ["editable"],
         }),
       );

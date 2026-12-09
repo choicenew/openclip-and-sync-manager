@@ -1,6 +1,22 @@
 import { Storage } from "@plasmohq/storage";
 
-export type SyncProviderType = "chrome" | "webdav" | "onedrive" | "googledrive" | "none";
+export interface ModalityPermissions {
+  clipboard: boolean;
+  bookmarks: boolean;
+  sessions: boolean;
+  history: boolean;
+  extensions: boolean;
+  cookies: boolean;
+}
+
+export const DEFAULT_MODALITY_PERMISSIONS: ModalityPermissions = {
+  clipboard: true,
+  bookmarks: true,
+  sessions: true,
+  history: true,
+  extensions: true,
+  cookies: true,
+};
 
 export interface SyncSettings {
   deviceId: string;
@@ -9,6 +25,21 @@ export interface SyncSettings {
   enableWebdav: boolean;
   enableOneDrive: boolean;
   enableGoogleDrive: boolean;
+  enableGist: boolean;
+  enableS3: boolean;
+  enableCustomRest: boolean;
+  // 历史记录是否写入 Chrome 原生历史 (默认 false, 开启会导致同步的数据填入当天的 Chrome 历史中)
+  importToBrowserHistory: boolean;
+  // 各节点双向许可网格控制表：指定具体每个云端节点允许同步哪些数据模态
+  providerModalities: {
+    chrome: ModalityPermissions;
+    webdav: ModalityPermissions;
+    onedrive: ModalityPermissions;
+    googledrive: ModalityPermissions;
+    gist: ModalityPermissions;
+    s3: ModalityPermissions;
+    customRest: ModalityPermissions;
+  };
   webdavUrl: string;
   webdavUsername: string;
   webdavPassword: string;
@@ -21,6 +52,15 @@ export interface SyncSettings {
   googleClientId: string;
   googleClientSecret: string;
   googleAccessToken: string;
+  gistToken: string;
+  gistId: string;
+  s3Endpoint: string;
+  s3Bucket: string;
+  s3AccessKeyId: string;
+  s3SecretAccessKey: string;
+  s3Region: string;
+  customRestUrl: string;
+  customRestToken: string;
   // Legacy compat
   provider?: SyncProviderType;
 }
@@ -32,6 +72,19 @@ const DEFAULT_SYNC_SETTINGS: SyncSettings = {
   enableWebdav: false,
   enableOneDrive: false,
   enableGoogleDrive: false,
+  enableGist: false,
+  enableS3: false,
+  enableCustomRest: false,
+  importToBrowserHistory: false,
+  providerModalities: {
+    chrome: { ...DEFAULT_MODALITY_PERMISSIONS },
+    webdav: { ...DEFAULT_MODALITY_PERMISSIONS },
+    onedrive: { ...DEFAULT_MODALITY_PERMISSIONS },
+    googledrive: { ...DEFAULT_MODALITY_PERMISSIONS },
+    gist: { ...DEFAULT_MODALITY_PERMISSIONS },
+    s3: { ...DEFAULT_MODALITY_PERMISSIONS },
+    customRest: { ...DEFAULT_MODALITY_PERMISSIONS },
+  },
   webdavUrl: "",
   webdavUsername: "",
   webdavPassword: "",
@@ -44,6 +97,15 @@ const DEFAULT_SYNC_SETTINGS: SyncSettings = {
   googleClientId: "",
   googleClientSecret: "",
   googleAccessToken: "",
+  gistToken: "",
+  gistId: "",
+  s3Endpoint: "",
+  s3Bucket: "",
+  s3AccessKeyId: "",
+  s3SecretAccessKey: "",
+  s3Region: "us-east-1",
+  customRestUrl: "",
+  customRestToken: "",
 };
 
 const storage = new Storage({ area: "local" });
@@ -57,15 +119,29 @@ export const getSyncSettings = async (): Promise<SyncSettings> => {
     await storage.set(KEY, { ...val, deviceId });
   }
   const deviceName = val.deviceName || "设备 A";
+  const pMods = val.providerModalities || {};
   return {
     ...DEFAULT_SYNC_SETTINGS,
     ...val,
     deviceId,
     deviceName,
+    providerModalities: {
+      chrome: { ...DEFAULT_MODALITY_PERMISSIONS, ...pMods.chrome },
+      webdav: { ...DEFAULT_MODALITY_PERMISSIONS, ...pMods.webdav },
+      onedrive: { ...DEFAULT_MODALITY_PERMISSIONS, ...pMods.onedrive },
+      googledrive: { ...DEFAULT_MODALITY_PERMISSIONS, ...pMods.googledrive },
+      gist: { ...DEFAULT_MODALITY_PERMISSIONS, ...pMods.gist },
+      s3: { ...DEFAULT_MODALITY_PERMISSIONS, ...pMods.s3 },
+      customRest: { ...DEFAULT_MODALITY_PERMISSIONS, ...pMods.customRest },
+    },
     enableChromeSync: typeof val.enableChromeSync === "boolean" ? val.enableChromeSync : false,
     enableWebdav: typeof val.enableWebdav === "boolean" ? val.enableWebdav : false,
     enableOneDrive: typeof val.enableOneDrive === "boolean" ? val.enableOneDrive : false,
     enableGoogleDrive: typeof val.enableGoogleDrive === "boolean" ? val.enableGoogleDrive : false,
+    enableGist: typeof val.enableGist === "boolean" ? val.enableGist : false,
+    enableS3: typeof val.enableS3 === "boolean" ? val.enableS3 : false,
+    enableCustomRest: typeof val.enableCustomRest === "boolean" ? val.enableCustomRest : false,
+    importToBrowserHistory: typeof val.importToBrowserHistory === "boolean" ? val.importToBrowserHistory : false,
   };
 };
 
@@ -92,6 +168,9 @@ export interface SyncStatus {
   webdav?: ProviderDetailStatus;
   onedrive?: ProviderDetailStatus;
   googledrive?: ProviderDetailStatus;
+  gist?: ProviderDetailStatus;
+  s3?: ProviderDetailStatus;
+  customRest?: ProviderDetailStatus;
 }
 
 const DEFAULT_PROVIDER_STATUS: ProviderDetailStatus = {
@@ -110,6 +189,9 @@ const DEFAULT_SYNC_STATUS: SyncStatus = {
   webdav: { ...DEFAULT_PROVIDER_STATUS },
   onedrive: { ...DEFAULT_PROVIDER_STATUS },
   googledrive: { ...DEFAULT_PROVIDER_STATUS },
+  gist: { ...DEFAULT_PROVIDER_STATUS },
+  s3: { ...DEFAULT_PROVIDER_STATUS },
+  customRest: { ...DEFAULT_PROVIDER_STATUS },
 };
 
 const STATUS_KEY = "syncStatus";
@@ -123,6 +205,9 @@ export const getSyncStatus = async (): Promise<SyncStatus> => {
     webdav: { ...DEFAULT_PROVIDER_STATUS, ...val?.webdav },
     onedrive: { ...DEFAULT_PROVIDER_STATUS, ...val?.onedrive },
     googledrive: { ...DEFAULT_PROVIDER_STATUS, ...val?.googledrive },
+    gist: { ...DEFAULT_PROVIDER_STATUS, ...val?.gist },
+    s3: { ...DEFAULT_PROVIDER_STATUS, ...val?.s3 },
+    customRest: { ...DEFAULT_PROVIDER_STATUS, ...val?.customRest },
   };
 };
 
@@ -132,7 +217,7 @@ export const setSyncStatus = async (status: Partial<SyncStatus>): Promise<void> 
 };
 
 export const updateProviderStatus = async (
-  providerKey: "chrome" | "webdav" | "onedrive" | "googledrive",
+  providerKey: "chrome" | "webdav" | "onedrive" | "googledrive" | "gist" | "s3" | "customRest",
   status: Partial<ProviderDetailStatus>,
 ): Promise<void> => {
   const current = await getSyncStatus();
