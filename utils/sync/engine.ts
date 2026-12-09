@@ -9,6 +9,7 @@ import { getSyncSettings, setSyncStatus } from "~storage/syncSettings";
 import { getSyncedSessions, setSyncedSessions } from "~storage/syncedSessions";
 import { getLocalAsCloudData, saveCloudDataToLocal } from "~utils/db/core";
 import { exportBookmarksTree, syncRemoteBookmarksToLocal, type SyncBookmark } from "./handlers/bookmarks";
+import { exportCookies, importCookies, mergeCookies, type SyncCookie } from "./handlers/cookies";
 import { exportExtensions, type SyncExtension } from "./handlers/extensions";
 import { exportHistory, importHistory, type SyncHistoryItem } from "./handlers/history";
 import { exportSession, type SyncSession } from "./handlers/sessions";
@@ -20,8 +21,32 @@ export interface MultiModalSyncPayload extends CloudData {
   history?: SyncHistoryItem[];
   sessions?: SyncSession[];
   extensions?: SyncExtension[];
+  cookies?: SyncCookie[];
   masterLock?: any;
 }
+
+/** 参考 SessionMesh (ref/screenshots)：防止本地变动写入触发 onChanged 回音循环的 Echo 抑制器 */
+export class EchoSuppressor {
+  private suppressedKeys = new Map<string, number>();
+
+  /** 注册写入抑制 (在写入本地 Cookie/Storage/Tab 前调用) */
+  suppress(key: string, ttlMs = 5000): void {
+    this.suppressedKeys.set(key, Date.now() + ttlMs);
+  }
+
+  /** 判断该变动事件是否为本地写操作引发的回音，若是则过滤抑制 */
+  shouldSuppress(key: string): boolean {
+    const exp = this.suppressedKeys.get(key);
+    if (!exp) return false;
+    if (Date.now() > exp) {
+      this.suppressedKeys.delete(key);
+      return false;
+    }
+    return true;
+  }
+}
+
+export const globalEchoSuppressor = new EchoSuppressor();
 
 /** 多设备会话 Section 去重合并 (最长保留 30 天/1 个月历史，并按标签页内容指纹自动合并完全相同的历史快照) */
 export function mergeSessions(localSessions: SyncSession[] = [], remoteSessions: SyncSession[] = []): SyncSession[] {
@@ -173,13 +198,14 @@ export async function getLocalMultiModalPayload(): Promise<MultiModalSyncPayload
     extensions: true,
   };
 
-  const [rawBookmarks, rawHistory, currentSession, rawExtensions] = await Promise.all([
+  const [rawBookmarks, rawHistory, currentSession, rawExtensions, rawCookies] = await Promise.all([
     modalities.bookmarks ? exportBookmarksTree() : Promise.resolve([]),
     modalities.history ? exportHistory(30, 1000) : Promise.resolve([]),
     modalities.sessions
       ? exportSession(deviceId, deviceName)
       : Promise.resolve({ id: "", deviceId, deviceName, savedAt: "", tabs: [] }),
     modalities.extensions ? exportExtensions() : Promise.resolve([]),
+    exportCookies(),
   ]);
 
   const bookmarks = rawBookmarks.map((b: any) => ({
@@ -276,11 +302,12 @@ export async function runFullSync(): Promise<{ success: boolean; message: string
 
     const { processedEntries, masterState } = await processMasterSlaveRulesOnPull(remoteRaw);
 
-    // 2. 多模态全局分类合并 (保留主从端各自的会话、历史、书签与扩展)
+    // 2. 多模态全局分类合并 (包含 Cookie 去重合并)
     const mergedSessions = mergeSessions(localPayload.sessions, remoteRaw.sessions);
     const mergedBookmarks = mergeBookmarks(localPayload.bookmarks, remoteRaw.bookmarks);
     const mergedHistory = mergeHistory(localPayload.history, remoteRaw.history);
     const mergedExtensions = mergeExtensions(localPayload.extensions, remoteRaw.extensions);
+    const mergedCookies = mergeCookies(localPayload.cookies, remoteRaw.cookies);
 
     const mergedBase = {
       entries: [...processedEntries, ...(localPayload.entries || [])],
@@ -318,7 +345,10 @@ export async function runFullSync(): Promise<{ success: boolean; message: string
     await provider.push(pushPayload);
     await saveCloudDataToLocal(mergedBase);
 
-    // 4. 后台同步写回书签、会话、历史记录到本机持久化存储区
+    // 4. 后台同步写回书签、会话、历史记录与 Cookie 到本机持久化存储区
+    if (mergedCookies.length > 0) {
+      await importCookies(mergedCookies);
+    }
     if (mergedSessions.length > 0 && modalities.sessions !== false) {
       await setSyncedSessions(mergedSessions);
     }
