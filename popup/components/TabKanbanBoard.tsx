@@ -8,8 +8,8 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import {
-  SortableContext,
   arrayMove,
+  SortableContext,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
@@ -55,9 +55,15 @@ function SortableItem({ item, columnId }: SortableItemProps) {
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <div style={{ display: "flex", alignItems: "center", gap: "6px", overflow: "hidden", flex: 1 }}>
+      <div
+        style={{ display: "flex", alignItems: "center", gap: "6px", overflow: "hidden", flex: 1 }}
+      >
         {item.favIconUrl && (
-          <img src={item.favIconUrl} alt="" style={{ width: "14px", height: "14px", flexShrink: 0 }} />
+          <img
+            src={item.favIconUrl}
+            alt=""
+            style={{ width: "14px", height: "14px", flexShrink: 0 }}
+          />
         )}
         <span
           style={{
@@ -65,7 +71,8 @@ function SortableItem({ item, columnId }: SortableItemProps) {
             overflow: "hidden",
             textOverflow: "ellipsis",
             fontWeight: 500,
-          }}>
+          }}
+        >
           {item.title}
         </span>
       </div>
@@ -86,7 +93,8 @@ function SortableItem({ item, columnId }: SortableItemProps) {
             cursor: "pointer",
             flexShrink: 0,
             marginLeft: "4px",
-          }}>
+          }}
+        >
           💤 休眠
         </button>
       )}
@@ -176,7 +184,9 @@ export const TabKanbanBoard: React.FC = () => {
       const newIndex = sourceCol.items.findIndex((i) => i.id === overId);
       if (oldIndex !== newIndex && newIndex !== -1) {
         const reordered = arrayMove(sourceCol.items, oldIndex, newIndex);
-        const newCols = workspace.columns.map((c) => (c.id === sourceCol?.id ? { ...c, items: reordered } : c));
+        const newCols = workspace.columns.map((c) =>
+          c.id === sourceCol?.id ? { ...c, items: reordered } : c,
+        );
         const newWs = { ...workspace, columns: newCols };
         setWorkspace(newWs);
         setWorkspaceData(newWs);
@@ -228,7 +238,14 @@ export const TabKanbanBoard: React.FC = () => {
   return (
     <div style={{ padding: "12px", height: "100%", display: "flex", flexDirection: "column" }}>
       {/* 顶部工具栏 */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: "12px",
+        }}
+      >
         <div style={{ fontWeight: 600, fontSize: "14px" }}>📋 工作区看板 (Workspace Kanban)</div>
         <div style={{ display: "flex", gap: "8px" }}>
           <button
@@ -242,7 +259,8 @@ export const TabKanbanBoard: React.FC = () => {
               border: "1px solid rgba(16, 185, 129, 0.2)",
               cursor: "pointer",
               fontWeight: 500,
-            }}>
+            }}
+          >
             💤 一键休眠所有背景页
           </button>
           <button
@@ -256,7 +274,8 @@ export const TabKanbanBoard: React.FC = () => {
               border: "none",
               cursor: "pointer",
               fontWeight: 500,
-            }}>
+            }}
+          >
             + 新建列
           </button>
         </div>
@@ -270,7 +289,9 @@ export const TabKanbanBoard: React.FC = () => {
 
       {/* DnD 画布 */}
       <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div style={{ display: "flex", gap: "12px", overflowX: "auto", flex: 1, paddingBottom: "8px" }}>
+        <div
+          style={{ display: "flex", gap: "12px", overflowX: "auto", flex: 1, paddingBottom: "8px" }}
+        >
           {workspace.columns.map((col) => (
             <div
               key={col.id}
@@ -283,7 +304,8 @@ export const TabKanbanBoard: React.FC = () => {
                 display: "flex",
                 flexDirection: "column",
                 border: "1px solid var(--border-color, #e5e7eb)",
-              }}>
+              }}
+            >
               <div
                 style={{
                   fontSize: "12px",
@@ -292,7 +314,8 @@ export const TabKanbanBoard: React.FC = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                }}>
+                }}
+              >
                 <span>{col.title}</span>
                 <span
                   style={{
@@ -300,13 +323,17 @@ export const TabKanbanBoard: React.FC = () => {
                     backgroundColor: "rgba(0,0,0,0.05)",
                     padding: "1px 6px",
                     borderRadius: "10px",
-                  }}>
+                  }}
+                >
                   {col.items.length}
                 </span>
               </div>
 
               <div style={{ flex: 1, minHeight: "150px" }}>
-                <SortableContext items={col.items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+                <SortableContext
+                  items={col.items.map((i) => i.id)}
+                  strategy={verticalListSortingStrategy}
+                >
                   {col.items.map((item) => (
                     <SortableItem key={item.id} item={item} columnId={col.id} />
                   ))}
@@ -327,7 +354,8 @@ export const TabKanbanBoard: React.FC = () => {
                 boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                 fontSize: "12px",
                 fontWeight: 500,
-              }}>
+              }}
+            >
               {activeItem.title}
             </div>
           ) : null}

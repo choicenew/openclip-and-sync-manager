@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { getDiscoveredDevices, registerCurrentDevice } from "~storage/discoveredDevices";
 import {
-  type DevicePermissionRule,
   getMasterDeviceState,
+  setMasterDeviceState,
+  type DevicePermissionRule,
   type MasterDeviceState,
   type ModalitySourceTarget,
-  setMasterDeviceState,
 } from "~storage/masterDevice";
 import { getSettings, setSettings } from "~storage/settings";
 import { getSyncSettings, type SyncSettings } from "~storage/syncSettings";
@@ -298,16 +298,41 @@ export const DevicesPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "12px", height: "100%", overflowY: "auto" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        padding: "12px",
+        height: "100%",
+        overflowY: "auto",
+      }}
+    >
       {toastMsg && (
-        <div className="native-card" style={{ backgroundColor: "var(--primary-color)", color: "#fff", padding: "6px 12px", fontSize: "11px" }}>
+        <div
+          className="native-card"
+          style={{
+            backgroundColor: "var(--primary-color)",
+            color: "#fff",
+            padding: "6px 12px",
+            fontSize: "11px",
+          }}
+        >
           🔔 {toastMsg}
         </div>
       )}
       {/* 1. 顶部：主辅设备角色控制卡片 */}
       <div className="native-card" style={{ borderColor: "var(--primary-color)" }}>
         <div className="flex-between" style={{ marginBottom: "8px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 600, fontSize: "13px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              fontWeight: 600,
+              fontSize: "13px",
+            }}
+          >
             <span>💻</span>
             <span>跨端设备墙与 Master 规则控制矩阵</span>
             {masterState.isMasterDevice && !masterState.isForcedAuxiliary ? (
@@ -329,9 +354,14 @@ export const DevicesPage: React.FC = () => {
         </div>
 
         {/* 本机自主关停数据模态上传卡片 */}
-        <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div
+          className="native-card-subtle"
+          style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+        >
           <div className="flex-between">
-            <span style={{ fontWeight: 600, fontSize: "11px" }}>🛡️ 本机 (子设备) 自主数据关停控制（独立最高优先级）</span>
+            <span style={{ fontWeight: 600, fontSize: "11px" }}>
+              🛡️ 本机 (子设备) 自主数据关停控制（独立最高优先级）
+            </span>
             <span className="native-badge native-badge-green">最高自主权</span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", fontSize: "11px" }}>
@@ -379,9 +409,14 @@ export const DevicesPage: React.FC = () => {
         </div>
 
         {/* E2EE 端到端加密卡片 */}
-        <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}>
+        <div
+          className="native-card-subtle"
+          style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}
+        >
           <div className="flex-between">
-            <span style={{ fontWeight: 600, fontSize: "11px" }}>🔐 端到端零知识加密 (E2EE - AES-256-GCM)</span>
+            <span style={{ fontWeight: 600, fontSize: "11px" }}>
+              🔐 端到端零知识加密 (E2EE - AES-256-GCM)
+            </span>
             <label className="native-switch" title="开启 E2EE 本地加密后再上云">
               <input
                 type="checkbox"
@@ -405,7 +440,8 @@ export const DevicesPage: React.FC = () => {
               />
               <button
                 className="native-btn native-btn-sm"
-                onClick={() => handleSaveE2EE(e2eeEnabled, e2eePassphrase)}>
+                onClick={() => handleSaveE2EE(e2eeEnabled, e2eePassphrase)}
+              >
                 保存密码
               </button>
             </div>
@@ -413,18 +449,28 @@ export const DevicesPage: React.FC = () => {
         </div>
 
         {/* 局域网 WebRTC P2P 毫秒级直连卡片 */}
-        <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}>
+        <div
+          className="native-card-subtle"
+          style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}
+        >
           <div className="flex-between">
-            <span style={{ fontWeight: 600, fontSize: "11px" }}>⚡ 局域网 WebRTC 毫秒级 P2P 直连通道</span>
+            <span style={{ fontWeight: 600, fontSize: "11px" }}>
+              ⚡ 局域网 WebRTC 毫秒级 P2P 直连通道
+            </span>
             <span
               className={`native-badge ${
                 p2pStatus === "connected"
                   ? "native-badge-green"
                   : p2pStatus === "connecting"
-                  ? "native-badge-orange"
-                  : ""
-              }`}>
-              {p2pStatus === "connected" ? "🟢 直连已建立 (<10ms)" : p2pStatus === "connecting" ? "🟡 握手中..." : "⚪ 未连接"}
+                    ? "native-badge-orange"
+                    : ""
+              }`}
+            >
+              {p2pStatus === "connected"
+                ? "🟢 直连已建立 (<10ms)"
+                : p2pStatus === "connecting"
+                  ? "🟡 握手中..."
+                  : "⚪ 未连接"}
             </span>
           </div>
 
@@ -436,7 +482,9 @@ export const DevicesPage: React.FC = () => {
 
           {localOfferSDP && (
             <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>本机信令 (请复制发送给对端):</span>
+              <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+                本机信令 (请复制发送给对端):
+              </span>
               <textarea
                 className="native-input"
                 style={{ fontSize: "10px", height: "45px" }}
@@ -448,7 +496,9 @@ export const DevicesPage: React.FC = () => {
           )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-            <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>粘贴对端发送的信令并连接:</span>
+            <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+              粘贴对端发送的信令并连接:
+            </span>
             <div style={{ display: "flex", gap: "6px" }}>
               <input
                 type="text"
@@ -468,7 +518,8 @@ export const DevicesPage: React.FC = () => {
         <div className="flex-between" style={{ marginTop: "8px" }}>
           <div>
             <div style={{ fontWeight: 600, fontSize: "12px" }}>
-              当前设备：{syncSettings?.deviceName || "设备 A"} <span className="native-badge">ID: {syncSettings?.deviceId?.slice(0, 8)}...</span>
+              当前设备：{syncSettings?.deviceName || "设备 A"}{" "}
+              <span className="native-badge">ID: {syncSettings?.deviceId?.slice(0, 8)}...</span>
             </div>
           </div>
           <div style={{ display: "flex", gap: "6px" }}>
@@ -476,7 +527,8 @@ export const DevicesPage: React.FC = () => {
               <select
                 className="native-select"
                 value={selectedTargetDeviceId}
-                onChange={(e) => setSelectedTargetDeviceId(e.target.value)}>
+                onChange={(e) => setSelectedTargetDeviceId(e.target.value)}
+              >
                 <option value="">-- 选择定向拉取目标设备 --</option>
                 {allDisplayDevices.map((d) => (
                   <option key={d.deviceId} value={d.deviceId}>
@@ -485,7 +537,11 @@ export const DevicesPage: React.FC = () => {
                 ))}
               </select>
             )}
-            <button className="native-btn native-btn-sm" disabled={syncing} onClick={() => handleRunSync(selectedTargetDeviceId || undefined)}>
+            <button
+              className="native-btn native-btn-sm"
+              disabled={syncing}
+              onClick={() => handleRunSync(selectedTargetDeviceId || undefined)}
+            >
               {syncing ? "同步中..." : "🎯 定向/全量拉取刷新"}
             </button>
           </div>
@@ -493,25 +549,44 @@ export const DevicesPage: React.FC = () => {
       </div>
 
       {/* 2. 已关联从设备墙卡片列表 */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "8px", flex: 1, overflowY: "auto" }}>
+      <div
+        style={{ display: "flex", flexDirection: "column", gap: "8px", flex: 1, overflowY: "auto" }}
+      >
         <div className="flex-between">
           <div style={{ fontWeight: 600, fontSize: "12px", color: "var(--text-dimmed)" }}>
             已登记的设备节点卡片墙 ({allDisplayDevices.length})
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", fontSize: "11px" }}>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+                cursor: "pointer",
+                fontSize: "11px",
+              }}
+            >
               <input
                 type="checkbox"
-                checked={allDisplayDevices.length > 0 && selectedDeviceIds.size === allDisplayDevices.length}
+                checked={
+                  allDisplayDevices.length > 0 &&
+                  selectedDeviceIds.size === allDisplayDevices.length
+                }
                 onChange={toggleSelectAllDevices}
-                style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+                style={{
+                  width: "16px",
+                  height: "16px",
+                  cursor: "pointer",
+                  accentColor: "var(--primary-color)",
+                }}
               />
               <span>全选</span>
             </label>
             <button
               className="native-btn native-btn-sm native-btn-subtle"
               disabled={selectedDeviceIds.size === 0}
-              onClick={handleBatchCopyDeviceIds}>
+              onClick={handleBatchCopyDeviceIds}
+            >
               📋 批量复制设备名称与 ID ({selectedDeviceIds.size})
             </button>
           </div>
@@ -524,11 +599,27 @@ export const DevicesPage: React.FC = () => {
             deviceId: dev.deviceId,
             deviceName: dev.deviceName,
             enabled: true,
-            sources: { clipboard: "all", bookmarks: "all", history: "all", sessions: "all", tabGroups: "all", extensions: "all" },
+            sources: {
+              clipboard: "all",
+              bookmarks: "all",
+              history: "all",
+              sessions: "all",
+              tabGroups: "all",
+              extensions: "all",
+            },
           };
 
           return (
-            <div key={dev.deviceId} className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px", backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined }}>
+            <div
+              key={dev.deviceId}
+              className="native-card-subtle"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "6px",
+                backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined,
+              }}
+            >
               <div className="flex-between">
                 <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                   <input
@@ -536,12 +627,21 @@ export const DevicesPage: React.FC = () => {
                     checked={isSelected}
                     onClick={(e) => e.stopPropagation()}
                     onChange={() => toggleSelectDeviceId(dev.deviceId)}
-                    style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+                    style={{
+                      width: "16px",
+                      height: "16px",
+                      cursor: "pointer",
+                      accentColor: "var(--primary-color)",
+                    }}
                   />
                   <span>💻</span>
-                  <span style={{ fontWeight: 600, fontSize: "12px" }}>{deviceRule.customAlias || dev.deviceName}</span>
+                  <span style={{ fontWeight: 600, fontSize: "12px" }}>
+                    {deviceRule.customAlias || dev.deviceName}
+                  </span>
                   {isCurrent && <span className="native-badge native-badge-cyan">本机</span>}
-                  <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>{formatLastSync(dev.lastActive)}</span>
+                  <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+                    {formatLastSync(dev.lastActive)}
+                  </span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                   <label className="native-switch" title="允许/禁用该设备同步">
@@ -549,12 +649,17 @@ export const DevicesPage: React.FC = () => {
                       type="checkbox"
                       checked={deviceRule.enabled !== false}
                       disabled={!isEditable}
-                      onChange={(e) => updateDeviceEnabled(dev.deviceId, dev.deviceName, e.target.checked)}
+                      onChange={(e) =>
+                        updateDeviceEnabled(dev.deviceId, dev.deviceName, e.target.checked)
+                      }
                     />
                     <span className="native-slider"></span>
                   </label>
                   {!isCurrent && (
-                    <button className="native-btn native-btn-sm native-btn-subtle" onClick={() => handleRunSync(dev.deviceId)}>
+                    <button
+                      className="native-btn native-btn-sm native-btn-subtle"
+                      onClick={() => handleRunSync(dev.deviceId)}
+                    >
                       📥 单独拉取
                     </button>
                   )}
@@ -569,21 +674,56 @@ export const DevicesPage: React.FC = () => {
                   placeholder="设置设备自定义备注名称..."
                   value={deviceRule.customAlias || ""}
                   disabled={!isEditable}
-                  onChange={(e) => updateDeviceCustomAlias(dev.deviceId, dev.deviceName, e.target.value)}
+                  onChange={(e) =>
+                    updateDeviceCustomAlias(dev.deviceId, dev.deviceName, e.target.value)
+                  }
                 />
               </div>
 
               {/* 7 大模态数据源拉取选择器 (含 Cookie 与 Tab Groups) */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "6px", fontSize: "11px" }}>
-                {(["clipboard", "bookmarks", "history", "sessions", "tabGroups", "extensions", "cookies"] as const).map((mod) => (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+                  gap: "6px",
+                  fontSize: "11px",
+                }}
+              >
+                {(
+                  [
+                    "clipboard",
+                    "bookmarks",
+                    "history",
+                    "sessions",
+                    "tabGroups",
+                    "extensions",
+                    "cookies",
+                  ] as const
+                ).map((mod) => (
                   <div key={mod} style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span style={{ fontSize: "10px", color: "var(--text-dimmed)", textTransform: "capitalize" }}>{mod} 源:</span>
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        color: "var(--text-dimmed)",
+                        textTransform: "capitalize",
+                      }}
+                    >
+                      {mod} 源:
+                    </span>
                     <select
                       className="native-select"
                       disabled={!isEditable}
                       style={{ fontSize: "10px", padding: "2px 4px" }}
                       value={deviceRule.sources?.[mod] || "all"}
-                      onChange={(e) => updateDeviceModalitySource(dev.deviceId, dev.deviceName, mod, e.target.value as any)}>
+                      onChange={(e) =>
+                        updateDeviceModalitySource(
+                          dev.deviceId,
+                          dev.deviceName,
+                          mod,
+                          e.target.value as any,
+                        )
+                      }
+                    >
                       <option value="all">全量设备</option>
                       <option value="none">禁用</option>
                       {allDisplayDevices.map((d) => (

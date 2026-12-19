@@ -1,10 +1,11 @@
-import type { PlasmoMessaging } from "@plasmohq/messaging";
 import { debounce } from "ts-debounce";
+
+import type { PlasmoMessaging } from "@plasmohq/messaging";
 
 import { getClipboardSnapshot, updateClipboardSnapshot } from "~storage/clipboardSnapshot";
 import { getSettings } from "~storage/settings";
-import { runFullSync } from "~utils/sync/engine";
 import { createEntry, shouldBlockContentByBlacklist } from "~utils/storage";
+import { runFullSync } from "~utils/sync/engine";
 
 import { handleUpdateContextMenusRequest } from "./updateContextMenus";
 

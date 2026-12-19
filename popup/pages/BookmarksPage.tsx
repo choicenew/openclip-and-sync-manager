@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+
 import { getDiscoveredDevices } from "~storage/discoveredDevices";
 import { getSyncSettings, setSyncSettings } from "~storage/syncSettings";
 import { runFullSync } from "~utils/sync/engine";
@@ -6,7 +7,9 @@ import { exportBookmarksTree, extractBookmarkUrls } from "~utils/sync/handlers/b
 import type { DeviceInfo } from "~utils/sync/provider";
 
 export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) => {
-  const [bookmarks, setBookmarks] = useState<{ title: string; url: string; deviceId?: string; deviceName?: string }[]>([]);
+  const [bookmarks, setBookmarks] = useState<
+    { title: string; url: string; deviceId?: string; deviceName?: string }[]
+  >([]);
   const [discoveredDevices, setDiscoveredDevices] = useState<DeviceInfo[]>([]);
   const [selectedDeviceFilter, setSelectedDeviceFilter] = useState<string>("all");
   const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
@@ -54,7 +57,10 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
     }));
 
     // 合并本地与云端已存的全量书签记录
-    const map = new Map<string, { title: string; url: string; deviceId?: string; deviceName?: string }>();
+    const map = new Map<
+      string,
+      { title: string; url: string; deviceId?: string; deviceName?: string }
+    >();
     for (const b of syncedCloudBookmarks) {
       if (b && b.url) map.set(b.url, b);
     }
@@ -173,31 +179,56 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
 
   const query = (searchQuery || filterText).toLowerCase().trim();
   const filtered = bookmarks.filter((b) => {
-    const matchesSearch = b.title.toLowerCase().includes(query) || b.url.toLowerCase().includes(query);
-    const devs = Array.isArray((b as any).deviceIds) && (b as any).deviceIds.length > 0
-      ? (b as any).deviceIds
-      : [b.deviceId || "local"];
+    const matchesSearch =
+      b.title.toLowerCase().includes(query) || b.url.toLowerCase().includes(query);
+    const devs =
+      Array.isArray((b as any).deviceIds) && (b as any).deviceIds.length > 0
+        ? (b as any).deviceIds
+        : [b.deviceId || "local"];
     const matchesDevice = selectedDeviceFilter === "all" || devs.includes(selectedDeviceFilter);
     return matchesSearch && matchesDevice;
   });
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", height: "100%", overflowY: "auto" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px",
+        padding: "12px",
+        height: "100%",
+        overflowY: "auto",
+      }}
+    >
       {/* 消息提示 Toast */}
       {toastMsg && (
-        <div className="native-card" style={{ backgroundColor: "var(--primary-color)", color: "#fff", padding: "6px 12px", fontSize: "11px" }}>
+        <div
+          className="native-card"
+          style={{
+            backgroundColor: "var(--primary-color)",
+            color: "#fff",
+            padding: "6px 12px",
+            fontSize: "11px",
+          }}
+        >
           🔔 {toastMsg}
         </div>
       )}
 
       {/* 控流面板 B: 【数据视角】书签允许同步走哪些云节点 */}
-      <div className="native-card" style={{ borderColor: "var(--primary-color)", backgroundColor: "rgba(79, 70, 229, 0.02)" }}>
+      <div
+        className="native-card"
+        style={{ borderColor: "var(--primary-color)", backgroundColor: "rgba(79, 70, 229, 0.02)" }}
+      >
         <div style={{ fontWeight: 600, fontSize: "12px", marginBottom: "4px" }}>
           📡 【数据选途径】书签树 (Bookmarks) 允许同步到的云端 Backend 节点：
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", fontSize: "11px" }}>
           {Object.entries(allowedProviders).map(([providerKey, allowed]) => (
-            <label key={providerKey} style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}>
+            <label
+              key={providerKey}
+              style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}
+            >
               <input
                 type="checkbox"
                 checked={allowed}
@@ -223,7 +254,8 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
           <select
             className="native-select"
             value={selectedDeviceFilter}
-            onChange={(e) => setSelectedDeviceFilter(e.target.value)}>
+            onChange={(e) => setSelectedDeviceFilter(e.target.value)}
+          >
             <option value="all">🌐 全量设备书签</option>
             {discoveredDevices.map((d) => (
               <option key={d.deviceId} value={d.deviceId}>
@@ -232,13 +264,25 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
             ))}
           </select>
 
-          <button className="native-btn native-btn-sm" disabled={syncing} onClick={handlePullRemoteBookmarks}>
+          <button
+            className="native-btn native-btn-sm"
+            disabled={syncing}
+            onClick={handlePullRemoteBookmarks}
+          >
             📥 拉取云书签
           </button>
-          <button className="native-btn native-btn-sm native-btn-subtle" disabled={syncing} onClick={handlePushLocalBookmarks}>
+          <button
+            className="native-btn native-btn-sm native-btn-subtle"
+            disabled={syncing}
+            onClick={handlePushLocalBookmarks}
+          >
             📤 推送书签
           </button>
-          <button className="native-btn native-btn-sm native-btn-subtle" disabled={loading} onClick={loadBookmarks}>
+          <button
+            className="native-btn native-btn-sm native-btn-subtle"
+            disabled={loading}
+            onClick={loadBookmarks}
+          >
             刷新
           </button>
         </div>
@@ -247,12 +291,25 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
       {/* 批量操作工具栏 */}
       <div className="native-card flex-between" style={{ padding: "6px 10px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", fontSize: "11px" }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              cursor: "pointer",
+              fontSize: "11px",
+            }}
+          >
             <input
               type="checkbox"
               checked={filtered.length > 0 && selectedUrls.size === filtered.length}
               onChange={toggleSelectAll}
-              style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+              style={{
+                width: "16px",
+                height: "16px",
+                cursor: "pointer",
+                accentColor: "var(--primary-color)",
+              }}
             />
             <span>全选</span>
           </label>
@@ -260,19 +317,22 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             disabled={selectedUrls.size === 0}
-            onClick={handleBatchCopyUrls}>
+            onClick={handleBatchCopyUrls}
+          >
             📋 批量复制 URL
           </button>
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             disabled={selectedUrls.size === 0}
-            onClick={handleBatchCopyTitleAndUrls}>
+            onClick={handleBatchCopyTitleAndUrls}
+          >
             📄 复制标题+链接
           </button>
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             disabled={selectedUrls.size === 0}
-            onClick={handleBatchOpen}>
+            onClick={handleBatchOpen}
+          >
             🔗 批量打开 ({selectedUrls.size})
           </button>
         </div>
@@ -282,40 +342,101 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
       </div>
 
       {/* 书签卡片列表 */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1, overflowY: "auto" }}>
+      <div
+        style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1, overflowY: "auto" }}
+      >
         {filtered.length === 0 ? (
-          <div style={{ textAlign: "center", color: "var(--text-dimmed)", padding: "30px", fontSize: "12px" }}>
+          <div
+            style={{
+              textAlign: "center",
+              color: "var(--text-dimmed)",
+              padding: "30px",
+              fontSize: "12px",
+            }}
+          >
             {loading ? "正在读取浏览器书签树..." : "未找到匹配的书签记录"}
           </div>
         ) : (
           filtered.map((item, idx) => {
             const isSelected = selectedUrls.has(item.url);
             return (
-              <div key={idx} className="native-card-subtle flex-between" style={{ padding: "6px 10px", backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1, overflow: "hidden" }}>
+              <div
+                key={idx}
+                className="native-card-subtle flex-between"
+                style={{
+                  padding: "6px 10px",
+                  backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    flex: 1,
+                    overflow: "hidden",
+                  }}
+                >
                   <div
-                    style={{ padding: "4px", cursor: "pointer", display: "flex", alignItems: "center" }}
+                    style={{
+                      padding: "4px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleSelectUrl(item.url);
-                    }}>
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onClick={(e) => e.stopPropagation()}
                       onChange={() => toggleSelectUrl(item.url)}
-                      style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+                      style={{
+                        width: "16px",
+                        height: "16px",
+                        cursor: "pointer",
+                        accentColor: "var(--primary-color)",
+                      }}
                     />
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden", flex: 1 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px",
+                      overflow: "hidden",
+                      flex: 1,
+                    }}
+                  >
                     <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       <span>🔖</span>
-                      <span style={{ fontWeight: 600, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <span
+                        style={{
+                          fontWeight: 600,
+                          fontSize: "12px",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {item.title || item.url}
                       </span>
-                      {item.deviceName && <span className="native-badge native-badge-blue">🏷️ {item.deviceName}</span>}
+                      {item.deviceName && (
+                        <span className="native-badge native-badge-blue">🏷️ {item.deviceName}</span>
+                      )}
                     </div>
-                    <div style={{ fontSize: "10px", color: "var(--text-dimmed)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div
+                      style={{
+                        fontSize: "10px",
+                        color: "var(--text-dimmed)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
                       {item.url}
                     </div>
                   </div>
@@ -325,7 +446,8 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
                   <button
                     className="native-btn native-btn-sm native-btn-subtle"
                     title="复制 URL"
-                    onClick={() => handleCopy(item.url)}>
+                    onClick={() => handleCopy(item.url)}
+                  >
                     📋 复制
                   </button>
                   <a
@@ -333,7 +455,8 @@ export const BookmarksPage: React.FC<{ searchQuery: string }> = ({ searchQuery }
                     target="_blank"
                     rel="noreferrer"
                     className="native-btn native-btn-sm"
-                    style={{ textDecoration: "none" }}>
+                    style={{ textDecoration: "none" }}
+                  >
                     🔗 打开
                   </a>
                 </div>

@@ -20,12 +20,20 @@ export const ImagePreviewModalContent: React.FC<Props> = ({ imageUrl }) => {
 
   return (
     <div style={{ padding: "16px", textAlign: "center" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "12px",
+        }}
+      >
         <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 600 }}>🖼️ 图片预览</h3>
         <button
           className="native-btn native-btn-subtle"
           style={{ fontSize: "12px", padding: "2px 8px" }}
-          onClick={() => modals.closeAll()}>
+          onClick={() => modals.closeAll()}
+        >
           ✕ 关闭
         </button>
       </div>
@@ -41,7 +49,8 @@ export const ImagePreviewModalContent: React.FC<Props> = ({ imageUrl }) => {
           justifyContent: "center",
           alignItems: "center",
           boxShadow: "inset 0 2px 4px rgba(0,0,0,0.3)",
-        }}>
+        }}
+      >
         <img
           src={imageUrl}
           alt="剪贴板图片预览"
@@ -64,7 +73,8 @@ export const ImagePreviewModalContent: React.FC<Props> = ({ imageUrl }) => {
           target="_blank"
           rel="noreferrer"
           className="native-btn"
-          style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
+          style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+        >
           💾 下载原图
         </a>
       </div>

@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+
+import { getSettings, setSettings } from "~storage/settings";
 import {
   autoSaveSessionSnapshot,
   getSyncedSessions,
@@ -6,7 +8,6 @@ import {
   updateSessionLabel,
 } from "~storage/syncedSessions";
 import { getSyncSettings, setSyncSettings } from "~storage/syncSettings";
-import { getSettings, setSettings } from "~storage/settings";
 import { runFullSync } from "~utils/sync/engine";
 import {
   exportCurrentTabs,
@@ -137,7 +138,11 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
     await loadData();
   };
 
-  const handleSaveTabGroupFromSession = async (groupTitle: string, groupColor: string, tabs: SyncTab[]) => {
+  const handleSaveTabGroupFromSession = async (
+    groupTitle: string,
+    groupColor: string,
+    tabs: SyncTab[],
+  ) => {
     if (typeof chrome === "undefined") return;
     try {
       const existing = await new Promise<any[]>((resolve) => {
@@ -153,7 +158,11 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
         collapsed: true,
         isClosed: true,
         sourceLabel: "从会话单独提取",
-        tabs: tabs.map((t) => ({ title: t.title || t.url || "", url: t.url || "", favIconUrl: t.favIconUrl })),
+        tabs: tabs.map((t) => ({
+          title: t.title || t.url || "",
+          url: t.url || "",
+          favIconUrl: t.favIconUrl,
+        })),
       };
 
       await chrome.storage.local.set({
@@ -243,7 +252,10 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
   };
 
   const groupTabsByGroup = (tabs: SyncTab[]) => {
-    const groupsMap = new Map<string, { title: string; color: string; collapsed: boolean; tabs: SyncTab[] }>();
+    const groupsMap = new Map<
+      string,
+      { title: string; color: string; collapsed: boolean; tabs: SyncTab[] }
+    >();
     const ungroupedTabs: SyncTab[] = [];
 
     for (const t of tabs) {
@@ -304,25 +316,50 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
   };
 
   const visibleSessions = filterSessions(syncedSessions);
-  const selectedSession = syncedSessions.find((s) => s.id === selectedSessionId) || syncedSessions[0];
+  const selectedSession =
+    syncedSessions.find((s) => s.id === selectedSessionId) || syncedSessions[0];
   const selectedTabs = Array.isArray(selectedSession?.tabs) ? selectedSession.tabs : [];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", height: "100%", overflow: "hidden", minHeight: 0 }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px",
+        padding: "12px",
+        height: "100%",
+        overflow: "hidden",
+        minHeight: 0,
+      }}
+    >
       {toastMsg && (
-        <div className="native-card" style={{ backgroundColor: "var(--primary-color)", color: "#fff", padding: "6px 12px", fontSize: "11px" }}>
+        <div
+          className="native-card"
+          style={{
+            backgroundColor: "var(--primary-color)",
+            color: "#fff",
+            padding: "6px 12px",
+            fontSize: "11px",
+          }}
+        >
           🔔 {toastMsg}
         </div>
       )}
 
       {/* 控流面板 B: 【数据视角】会话标签组允许同步走哪些云节点 */}
-      <div className="native-card" style={{ borderColor: "var(--primary-color)", backgroundColor: "rgba(79, 70, 229, 0.02)" }}>
+      <div
+        className="native-card"
+        style={{ borderColor: "var(--primary-color)", backgroundColor: "rgba(79, 70, 229, 0.02)" }}
+      >
         <div style={{ fontWeight: 600, fontSize: "12px", marginBottom: "4px" }}>
           📡 【数据选途径】会话 Section 允许同步到的云端 Backend 节点：
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", fontSize: "11px" }}>
           {Object.entries(allowedProviders).map(([providerKey, allowed]) => (
-            <label key={providerKey} style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}>
+            <label
+              key={providerKey}
+              style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}
+            >
               <input
                 type="checkbox"
                 checked={allowed}
@@ -335,7 +372,10 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
       </div>
 
       {/* 自动保存规则与快捷设置 Bar */}
-      <div className="native-card flex-between" style={{ fontSize: "11px", gap: "10px", flexWrap: "wrap" }}>
+      <div
+        className="native-card flex-between"
+        style={{ fontSize: "11px", gap: "10px", flexWrap: "wrap" }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span style={{ fontWeight: 600 }}>⏰ 自动保存规则：</span>
           <label style={{ display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}>
@@ -360,7 +400,8 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
               className="native-select"
               style={{ padding: "2px 4px", fontSize: "11px" }}
               value={autoSaveIntervalMinutes}
-              onChange={(e) => handleToggleAutoSaveRule("interval", e.target.value)}>
+              onChange={(e) => handleToggleAutoSaveRule("interval", e.target.value)}
+            >
               <option value={0}>关</option>
               <option value={15}>15 分钟</option>
               <option value={30}>30 分钟</option>
@@ -389,9 +430,20 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
         {/* 左侧：时间轴 Section 列表 */}
         <div
           className="native-card"
-          style={{ width: "260px", minWidth: "260px", flexShrink: 0, display: "flex", flexDirection: "column", gap: "8px", overflow: "hidden" }}>
+          style={{
+            width: "260px",
+            minWidth: "260px",
+            flexShrink: 0,
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
+            overflow: "hidden",
+          }}
+        >
           <div className="flex-between">
-            <span style={{ fontWeight: 600, fontSize: "12px" }}>时间轴区段 ({visibleSessions.length})</span>
+            <span style={{ fontWeight: 600, fontSize: "12px" }}>
+              时间轴区段 ({visibleSessions.length})
+            </span>
             <button className="native-btn native-btn-sm native-btn-subtle" onClick={loadData}>
               刷新
             </button>
@@ -411,13 +463,22 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
             </button>
           </div>
 
-          <div style={{ overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
+          <div
+            style={{
+              overflowY: "auto",
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px",
+            }}
+          >
             {visibleSessions.map((session) => {
               const isSelected = session.id === selectedSessionId;
               const isLocal = session.id === "local_current";
               const sTabs = Array.isArray(session?.tabs) ? session.tabs : [];
               const groupCount = new Set(sTabs.map((t) => t.groupTitle).filter(Boolean)).size;
-              const winCount = session.windowsNumber || new Set(sTabs.map((t) => t.windowId || 1)).size;
+              const winCount =
+                session.windowsNumber || new Set(sTabs.map((t) => t.windowId || 1)).size;
 
               return (
                 <div
@@ -425,21 +486,43 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                   className="native-card-subtle"
                   style={{
                     cursor: "pointer",
-                    borderLeft: isSelected ? "4px solid var(--primary-color)" : "1px solid var(--border-color)",
+                    borderLeft: isSelected
+                      ? "4px solid var(--primary-color)"
+                      : "1px solid var(--border-color)",
                     backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined,
                   }}
-                  onClick={() => setSelectedSessionId(session.id)}>
+                  onClick={() => setSelectedSessionId(session.id)}
+                >
                   <div className="flex-between" style={{ marginBottom: "2px" }}>
-                    <span style={{ fontWeight: 600, fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span
+                      style={{
+                        fontWeight: 600,
+                        fontSize: "12px",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
                       {session.label || session.deviceName}
                     </span>
                     {isLocal && <span className="native-badge native-badge-cyan">本机</span>}
                   </div>
-                  <div className="flex-between" style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+                  <div
+                    className="flex-between"
+                    style={{ fontSize: "10px", color: "var(--text-dimmed)" }}
+                  >
                     <span>
-                      🪟 {winCount} 窗口 · {sTabs.length} 标签 {groupCount > 0 ? `(${groupCount}组)` : ""}
+                      🪟 {winCount} 窗口 · {sTabs.length} 标签{" "}
+                      {groupCount > 0 ? `(${groupCount}组)` : ""}
                     </span>
-                    <span>{session.savedAt ? new Date(session.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "刚刚"}</span>
+                    <span>
+                      {session.savedAt
+                        ? new Date(session.savedAt).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "刚刚"}
+                    </span>
                   </div>
                 </div>
               );
@@ -448,11 +531,26 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
         </div>
 
         {/* 右侧：选中会话的树形明细面板 (按窗口与标签组清晰层级展开) */}
-        <div className="native-card" style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "10px", overflow: "hidden" }}>
+        <div
+          className="native-card"
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+            overflow: "hidden",
+          }}
+        >
           {selectedSession ? (
             <>
-              <div className="flex-between" style={{ borderBottom: "1px solid var(--border-color)", paddingBottom: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden" }}>
+              <div
+                className="flex-between"
+                style={{ borderBottom: "1px solid var(--border-color)", paddingBottom: "8px" }}
+              >
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden" }}
+                >
                   {isEditingTitle ? (
                     <div style={{ display: "flex", gap: "4px" }}>
                       <input
@@ -461,7 +559,10 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                         value={editingTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                       />
-                      <button className="native-btn native-btn-sm" onClick={() => handleSaveTitleEdit(selectedSession.id)}>
+                      <button
+                        className="native-btn native-btn-sm"
+                        onClick={() => handleSaveTitleEdit(selectedSession.id)}
+                      >
                         保存
                       </button>
                     </div>
@@ -476,30 +577,36 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                         onClick={() => {
                           setIsEditingTitle(true);
                           setEditTitle(selectedSession.label || selectedSession.deviceName);
-                        }}>
+                        }}
+                      >
                         ✏️ 重命名
                       </button>
                     </>
                   )}
-                  <span className="native-badge native-badge-blue">🏷️ {selectedSession.deviceName}</span>
+                  <span className="native-badge native-badge-blue">
+                    🏷️ {selectedSession.deviceName}
+                  </span>
                 </div>
 
                 <div style={{ display: "flex", gap: "6px" }}>
                   <button
                     className="native-btn native-btn-sm"
-                    onClick={() => handleRestoreSession(selectedTabs, true)}>
+                    onClick={() => handleRestoreSession(selectedTabs, true)}
+                  >
                     □ 还原所有窗口 ({selectedTabs.length} 标签)
                   </button>
                   <button
                     className="native-btn native-btn-sm native-btn-subtle"
-                    onClick={() => handleRestoreSession(selectedTabs, false)}>
+                    onClick={() => handleRestoreSession(selectedTabs, false)}
+                  >
                     ➕ 追加当前窗口
                   </button>
                   {selectedSession.id !== "local_current" && (
                     <button
                       className="native-btn native-btn-sm"
                       style={{ backgroundColor: "#ef4444" }}
-                      onClick={() => handleDeleteSession(selectedSession.id)}>
+                      onClick={() => handleDeleteSession(selectedSession.id)}
+                    >
                       🗑️ 删除
                     </button>
                   )}
@@ -509,12 +616,27 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
               {/* 标签页多选与批量复制 Bar */}
               <div className="native-card-subtle flex-between" style={{ padding: "4px 8px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", fontSize: "11px" }}>
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      cursor: "pointer",
+                      fontSize: "11px",
+                    }}
+                  >
                     <input
                       type="checkbox"
-                      checked={selectedTabs.length > 0 && selectedTabUrls.size === selectedTabs.length}
+                      checked={
+                        selectedTabs.length > 0 && selectedTabUrls.size === selectedTabs.length
+                      }
                       onChange={() => toggleSelectAllTabs(selectedTabs)}
-                      style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+                      style={{
+                        width: "16px",
+                        height: "16px",
+                        cursor: "pointer",
+                        accentColor: "var(--primary-color)",
+                      }}
                     />
                     <span>全选标签页</span>
                   </label>
@@ -522,19 +644,22 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                   <button
                     className="native-btn native-btn-sm native-btn-subtle"
                     disabled={selectedTabUrls.size === 0}
-                    onClick={handleBatchCopyTabUrls}>
+                    onClick={handleBatchCopyTabUrls}
+                  >
                     📋 批量复制 URL
                   </button>
                   <button
                     className="native-btn native-btn-sm native-btn-subtle"
                     disabled={selectedTabUrls.size === 0}
-                    onClick={() => handleBatchCopyTabTitlesAndUrls(selectedTabs)}>
+                    onClick={() => handleBatchCopyTabTitlesAndUrls(selectedTabs)}
+                  >
                     📄 复制标题+链接
                   </button>
                   <button
                     className="native-btn native-btn-sm native-btn-subtle"
                     disabled={selectedTabUrls.size === 0}
-                    onClick={handleBatchOpenSelectedTabs}>
+                    onClick={handleBatchOpenSelectedTabs}
+                  >
                     🔗 批量打开 ({selectedTabUrls.size})
                   </button>
                 </div>
@@ -543,7 +668,15 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                 </div>
               </div>
 
-              <div style={{ overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div
+                style={{
+                  overflowY: "auto",
+                  flex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
                 {(() => {
                   const windowStructure = groupTabsByWindowAndGroup(selectedTabs);
 
@@ -558,15 +691,29 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                         display: "flex",
                         flexDirection: "column",
                         gap: "6px",
-                      }}>
-                      <div className="flex-between" style={{ borderBottom: "1px dashed var(--border-color)", paddingBottom: "4px" }}>
-                        <span style={{ fontWeight: 600, fontSize: "12px", color: "var(--primary-color)" }}>
+                      }}
+                    >
+                      <div
+                        className="flex-between"
+                        style={{
+                          borderBottom: "1px dashed var(--border-color)",
+                          paddingBottom: "4px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontWeight: 600,
+                            fontSize: "12px",
+                            color: "var(--primary-color)",
+                          }}
+                        >
                           🖥️ 窗口 #{win.windowId} ({win.winTabs.length} 个标签页)
                         </span>
                         <button
                           className="native-btn native-btn-sm native-btn-subtle"
                           style={{ fontSize: "11px", padding: "2px 6px" }}
-                          onClick={() => handleRestoreSession(win.winTabs, true)}>
+                          onClick={() => handleRestoreSession(win.winTabs, true)}
+                        >
                           🪟 仅恢复此窗口
                         </button>
                       </div>
@@ -576,36 +723,91 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                         <div
                           key={`win_${win.windowId}_group_${gIdx}`}
                           className="tab-group-container"
-                          style={{ borderColor: `var(--native-badge-${g.color}, var(--primary-color))` }}>
+                          style={{
+                            borderColor: `var(--native-badge-${g.color}, var(--primary-color))`,
+                          }}
+                        >
                           <div className="flex-between" style={{ marginBottom: "6px" }}>
                             <span className={`native-badge native-badge-${g.color}`}>
                               📁 {g.title} ({g.tabs.length} 标签)
                             </span>
                             <button
                               className="native-btn native-btn-sm"
-                              onClick={() => handleSaveTabGroupFromSession(g.title, g.color, g.tabs)}>
+                              onClick={() =>
+                                handleSaveTabGroupFromSession(g.title, g.color, g.tabs)
+                              }
+                            >
                               💾 保存此 Tab Group 到资产库
                             </button>
                           </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: "4px", paddingLeft: "8px" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "4px",
+                              paddingLeft: "8px",
+                            }}
+                          >
                             {g.tabs.map((t, tIdx) => {
                               const isSelected = selectedTabUrls.has(t.url);
                               return (
-                                <div key={`g_tab_${tIdx}`} className="native-card-subtle flex-between" style={{ padding: "4px 8px", backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined }}>
-                                  <div style={{ display: "flex", alignItems: "center", gap: "6px", overflow: "hidden" }}>
+                                <div
+                                  key={`g_tab_${tIdx}`}
+                                  className="native-card-subtle flex-between"
+                                  style={{
+                                    padding: "4px 8px",
+                                    backgroundColor: isSelected
+                                      ? "rgba(79, 70, 229, 0.08)"
+                                      : undefined,
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: "6px",
+                                      overflow: "hidden",
+                                    }}
+                                  >
                                     <input
                                       type="checkbox"
                                       checked={isSelected}
                                       onClick={(e) => e.stopPropagation()}
                                       onChange={() => toggleSelectTabUrl(t.url)}
-                                      style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+                                      style={{
+                                        width: "16px",
+                                        height: "16px",
+                                        cursor: "pointer",
+                                        accentColor: "var(--primary-color)",
+                                      }}
                                     />
-                                    {t.favIconUrl ? <img src={t.favIconUrl} alt="" style={{ width: "14px", height: "14px" }} /> : <span>🌐</span>}
-                                    <span style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                    {t.favIconUrl ? (
+                                      <img
+                                        src={t.favIconUrl}
+                                        alt=""
+                                        style={{ width: "14px", height: "14px" }}
+                                      />
+                                    ) : (
+                                      <span>🌐</span>
+                                    )}
+                                    <span
+                                      style={{
+                                        fontSize: "11px",
+                                        whiteSpace: "nowrap",
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                      }}
+                                    >
                                       {t.title}
                                     </span>
                                   </div>
-                                  <span style={{ fontSize: "10px", color: "var(--text-dimmed)", marginLeft: "8px" }}>
+                                  <span
+                                    style={{
+                                      fontSize: "10px",
+                                      color: "var(--text-dimmed)",
+                                      marginLeft: "8px",
+                                    }}
+                                  >
                                     {t.url.slice(0, 35)}...
                                   </span>
                                 </div>
@@ -619,21 +821,61 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
                       {win.ungroupedTabs.map((t, uIdx) => {
                         const isSelected = selectedTabUrls.has(t.url);
                         return (
-                          <div key={`win_${win.windowId}_ungrouped_${uIdx}`} className="native-card-subtle flex-between" style={{ padding: "4px 8px", backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "6px", overflow: "hidden" }}>
+                          <div
+                            key={`win_${win.windowId}_ungrouped_${uIdx}`}
+                            className="native-card-subtle flex-between"
+                            style={{
+                              padding: "4px 8px",
+                              backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined,
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                overflow: "hidden",
+                              }}
+                            >
                               <input
                                 type="checkbox"
                                 checked={isSelected}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={() => toggleSelectTabUrl(t.url)}
-                                style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+                                style={{
+                                  width: "16px",
+                                  height: "16px",
+                                  cursor: "pointer",
+                                  accentColor: "var(--primary-color)",
+                                }}
                               />
-                              {t.favIconUrl ? <img src={t.favIconUrl} alt="" style={{ width: "14px", height: "14px" }} /> : <span>🌐</span>}
-                              <span style={{ fontSize: "11px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {t.favIconUrl ? (
+                                <img
+                                  src={t.favIconUrl}
+                                  alt=""
+                                  style={{ width: "14px", height: "14px" }}
+                                />
+                              ) : (
+                                <span>🌐</span>
+                              )}
+                              <span
+                                style={{
+                                  fontSize: "11px",
+                                  whiteSpace: "nowrap",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                }}
+                              >
                                 {t.title}
                               </span>
                             </div>
-                            <span style={{ fontSize: "10px", color: "var(--text-dimmed)", marginLeft: "8px" }}>
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                color: "var(--text-dimmed)",
+                                marginLeft: "8px",
+                              }}
+                            >
                               {t.url.slice(0, 35)}...
                             </span>
                           </div>
@@ -645,7 +887,9 @@ export const SessionsPage: React.FC<Props> = ({ searchQuery = "" }) => {
               </div>
             </>
           ) : (
-            <div style={{ textAlign: "center", color: "var(--text-dimmed)", padding: "40px" }}>请在左侧选择要查看的会话 Section</div>
+            <div style={{ textAlign: "center", color: "var(--text-dimmed)", padding: "40px" }}>
+              请在左侧选择要查看的会话 Section
+            </div>
           )}
         </div>
       </div>

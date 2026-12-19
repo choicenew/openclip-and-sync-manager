@@ -5,10 +5,15 @@
  */
 
 import { getSettings } from "~storage/settings";
-import { getSyncSettings, setSyncStatus } from "~storage/syncSettings";
 import { getSyncedSessions, setSyncedSessions } from "~storage/syncedSessions";
+import { getSyncSettings, setSyncStatus } from "~storage/syncSettings";
 import { getLocalAsCloudData, saveCloudDataToLocal } from "~utils/db/core";
-import { exportBookmarksTree, syncRemoteBookmarksToLocal, type SyncBookmark } from "./handlers/bookmarks";
+
+import {
+  exportBookmarksTree,
+  syncRemoteBookmarksToLocal,
+  type SyncBookmark,
+} from "./handlers/bookmarks";
 import { exportCookies, importCookies, mergeCookies, type SyncCookie } from "./handlers/cookies";
 import { exportExtensions, type SyncExtension } from "./handlers/extensions";
 import { exportHistory, importHistory, type SyncHistoryItem } from "./handlers/history";
@@ -49,7 +54,10 @@ export class EchoSuppressor {
 export const globalEchoSuppressor = new EchoSuppressor();
 
 /** 多设备会话 Section 去重合并 (最长保留 30 天/1 个月历史，并按标签页内容指纹自动合并完全相同的历史快照) */
-export function mergeSessions(localSessions: SyncSession[] = [], remoteSessions: SyncSession[] = []): SyncSession[] {
+export function mergeSessions(
+  localSessions: SyncSession[] = [],
+  remoteSessions: SyncSession[] = [],
+): SyncSession[] {
   const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
   const now = Date.now();
   const allSessions = [...remoteSessions, ...localSessions];
@@ -109,8 +117,21 @@ export function mergeBookmarks(localBookmarks: any[] = [], remoteBookmarks: any[
     if (b && b.url) {
       const existing = map.get(b.url);
       const localDevs = getDevIds(b);
-      const combinedDevs = existing ? Array.from(new Set([...getDevIds(existing), ...localDevs])) : localDevs;
-      map.set(b.url, existing ? { ...existing, ...b, deviceId: existing.deviceId || b.deviceId, deviceName: existing.deviceName || b.deviceName, deviceIds: combinedDevs } : { ...b, deviceIds: localDevs });
+      const combinedDevs = existing
+        ? Array.from(new Set([...getDevIds(existing), ...localDevs]))
+        : localDevs;
+      map.set(
+        b.url,
+        existing
+          ? {
+              ...existing,
+              ...b,
+              deviceId: existing.deviceId || b.deviceId,
+              deviceName: existing.deviceName || b.deviceName,
+              deviceIds: combinedDevs,
+            }
+          : { ...b, deviceIds: localDevs },
+      );
     }
   }
   return Array.from(map.values());
@@ -118,10 +139,21 @@ export function mergeBookmarks(localBookmarks: any[] = [], remoteBookmarks: any[
 
 /** 多设备浏览历史合并 (多设备 ID 数组累加，保证切到任一设备都能查看到) */
 export function mergeHistory(
-  localHistory: (SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] })[] = [],
-  remoteHistory: (SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] })[] = [],
+  localHistory: (SyncHistoryItem & {
+    deviceId?: string;
+    deviceName?: string;
+    deviceIds?: string[];
+  })[] = [],
+  remoteHistory: (SyncHistoryItem & {
+    deviceId?: string;
+    deviceName?: string;
+    deviceIds?: string[];
+  })[] = [],
 ): (SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] })[] {
-  const map = new Map<string, SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] }>();
+  const map = new Map<
+    string,
+    SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] }
+  >();
   const getDevIds = (item: any): string[] => {
     if (Array.isArray(item.deviceIds) && item.deviceIds.length > 0) return item.deviceIds;
     if (item.deviceId) return [item.deviceId];
@@ -157,7 +189,10 @@ export function mergeHistory(
 }
 
 /** 多设备扩展列表合并 (多设备 ID 数组累加) */
-export function mergeExtensions(localExts: SyncExtension[] = [], remoteExts: SyncExtension[] = []): SyncExtension[] {
+export function mergeExtensions(
+  localExts: SyncExtension[] = [],
+  remoteExts: SyncExtension[] = [],
+): SyncExtension[] {
   const map = new Map<string, any>();
   const getDevIds = (item: any): string[] => {
     if (Array.isArray(item.deviceIds) && item.deviceIds.length > 0) return item.deviceIds;
@@ -172,8 +207,21 @@ export function mergeExtensions(localExts: SyncExtension[] = [], remoteExts: Syn
     if (e && e.id) {
       const existing = map.get(e.id);
       const localDevs = getDevIds(e);
-      const combinedDevs = existing ? Array.from(new Set([...getDevIds(existing), ...localDevs])) : localDevs;
-      map.set(e.id, existing ? { ...existing, ...e, deviceId: existing.deviceId || (e as any).deviceId, deviceName: existing.deviceName || (e as any).deviceName, deviceIds: combinedDevs } : { ...e, deviceIds: localDevs });
+      const combinedDevs = existing
+        ? Array.from(new Set([...getDevIds(existing), ...localDevs]))
+        : localDevs;
+      map.set(
+        e.id,
+        existing
+          ? {
+              ...existing,
+              ...e,
+              deviceId: existing.deviceId || (e as any).deviceId,
+              deviceName: existing.deviceName || (e as any).deviceName,
+              deviceIds: combinedDevs,
+            }
+          : { ...e, deviceIds: localDevs },
+      );
     }
   }
   return Array.from(map.values()) as SyncExtension[];
@@ -226,9 +274,10 @@ export async function getLocalMultiModalPayload(): Promise<MultiModalSyncPayload
     deviceName: (e as any).deviceName || deviceName,
   }));
 
-  const allLocalSessions = currentSession.tabs?.length > 0
-    ? [currentSession, ...savedSessions.filter((s) => s.id !== "local_current")]
-    : savedSessions.filter((s) => s.id !== "local_current");
+  const allLocalSessions =
+    currentSession.tabs?.length > 0
+      ? [currentSession, ...savedSessions.filter((s) => s.id !== "local_current")]
+      : savedSessions.filter((s) => s.id !== "local_current");
 
   return {
     ...baseCloudData,
@@ -245,7 +294,14 @@ export function filterPayloadForProvider(
   payload: MultiModalSyncPayload,
   providerKey: "chrome" | "webdav" | "onedrive" | "googledrive" | "gist" | "s3" | "customRest",
   syncSettingsVal: any,
-  globalModalities: { clipboard: boolean; bookmarks: boolean; sessions: boolean; history: boolean; extensions: boolean; cookies?: boolean },
+  globalModalities: {
+    clipboard: boolean;
+    bookmarks: boolean;
+    sessions: boolean;
+    history: boolean;
+    extensions: boolean;
+    cookies?: boolean;
+  },
 ): MultiModalSyncPayload {
   const pMods = syncSettingsVal?.providerModalities?.[providerKey] || {
     clipboard: true,
@@ -261,7 +317,7 @@ export function filterPayloadForProvider(
   const allowSessions = globalModalities.sessions && pMods.sessions;
   const allowHistory = globalModalities.history && pMods.history;
   const allowExtensions = globalModalities.extensions && pMods.extensions;
-  const allowCookies = (globalModalities.cookies !== false) && (pMods.cookies !== false);
+  const allowCookies = globalModalities.cookies !== false && pMods.cookies !== false;
 
   return {
     ...payload,
@@ -329,19 +385,21 @@ export async function runFullSync(): Promise<{ success: boolean; message: string
 
     // 严格经过双向过滤网格：每个 Provider 独立的模态许可规则
     const pName = provider.name.toLowerCase();
-    const providerKey = (pName.includes("chrome")
-      ? "chrome"
-      : pName.includes("webdav")
-      ? "webdav"
-      : pName.includes("onedrive")
-      ? "onedrive"
-      : pName.includes("google")
-      ? "googledrive"
-      : pName.includes("s3")
-      ? "s3"
-      : pName.includes("gist")
-      ? "gist"
-      : "customRest") as any;
+    const providerKey = (
+      pName.includes("chrome")
+        ? "chrome"
+        : pName.includes("webdav")
+          ? "webdav"
+          : pName.includes("onedrive")
+            ? "onedrive"
+            : pName.includes("google")
+              ? "googledrive"
+              : pName.includes("s3")
+                ? "s3"
+                : pName.includes("gist")
+                  ? "gist"
+                  : "customRest"
+    ) as any;
 
     const pushPayload = filterPayloadForProvider(rawPushPayload, providerKey, syncSet, modalities);
 

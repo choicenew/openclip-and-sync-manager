@@ -19,16 +19,19 @@
 为解决上述问题，提出以下三位一体重构设计：
 
 ### 1. ⚙️ 新增“写回 Chrome 本地历史”开关 (可自由关闭)
+
 - **配置字段**：`importToBrowserHistory` (Boolean，默认 `false`)。
 - **行为控制**：
   - **关闭时 (默认推荐)**：拉取云端历史仅存储在扩展私有数据库 (`openclip_synced_history`) 中，**零污染** Chrome 原生 `chrome://history`。
   - **开启时**：保留原有 `importHistory()` 写回逻辑，满足特殊需求用户。
 
 ### 2. 📅 独立日历视图面板 (Calendar Timeline View)
+
 - **前端组件**：在 `HistoryPage.tsx` 中嵌入日期选择/日历网格/时间线切换。
 - **精准日期筛选**：点击任意历史日期（如 `2026-03-28`），即时过滤并呈现**该日期下**所有跨设备绑定的网页足迹。
 
 ### 3. 🛡️ 日内 URL 归一化去重与频次聚合 (URL Deduplication)
+
 - **去重规则**：在选定日期内，相同 `url` 仅展示 **1 条精简卡片**。
 - **频次标记**：卡片右侧显示高亮 Badge 标签（如 `🔥 访问 15 次`），并保留该 URL 当天的最新访问时间 (`lastVisitTime`)。
 
@@ -36,11 +39,11 @@
 
 ## 🏗️ 三、 代码架构与逻辑修改清单
 
-| 模块 / 文件 | 关键修改点 |
-| :--- | :--- |
-| `types/settings.ts` | 扩展设置 Schema，添加 `importToBrowserHistory: false` 字段 |
-| `storage/syncSettings.ts` | 添加对 `importToBrowserHistory` 的读写与默认值支持 |
-| `utils/sync/engine.ts` | 在 `runFullSync` 中判定：`if (syncSet.importToBrowserHistory) await importHistory(mergedHistory);` |
+| 模块 / 文件                   | 关键修改点                                                                                                                                                                                                         |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types/settings.ts`           | 扩展设置 Schema，添加 `importToBrowserHistory: false` 字段                                                                                                                                                         |
+| `storage/syncSettings.ts`     | 添加对 `importToBrowserHistory` 的读写与默认值支持                                                                                                                                                                 |
+| `utils/sync/engine.ts`        | 在 `runFullSync` 中判定：`if (syncSet.importToBrowserHistory) await importHistory(mergedHistory);`                                                                                                                 |
 | `popup/pages/HistoryPage.tsx` | 1. 增加日历/日期选择组件 (`DatePicker` / `DateCalendar`)。<br>2. 增加基于 `YYYY-MM-DD` 的日期分组与过滤函数。<br>3. 增加日内 `url` 去重合并与 `visitCount` 频次累加器。<br>4. 增加“写回 Chrome 历史”独立配置开关。 |
 
 ---

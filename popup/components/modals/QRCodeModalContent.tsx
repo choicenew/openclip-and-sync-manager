@@ -12,12 +12,20 @@ export const QRCodeModalContent: React.FC<Props> = ({ url }) => {
 
   return (
     <div style={{ padding: "16px", textAlign: "center" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "12px",
+        }}
+      >
         <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 600 }}>📱 手机扫码与网址一键同步</h3>
         <button
           className="native-btn native-btn-subtle"
           style={{ fontSize: "12px", padding: "2px 8px" }}
-          onClick={() => modals.closeAll()}>
+          onClick={() => modals.closeAll()}
+        >
           ✕ 关闭
         </button>
       </div>
@@ -46,7 +54,8 @@ export const QRCodeModalContent: React.FC<Props> = ({ url }) => {
           borderRadius: "6px",
           marginTop: "12px",
           fontFamily: "monospace",
-        }}>
+        }}
+      >
         {url}
       </div>
     </div>

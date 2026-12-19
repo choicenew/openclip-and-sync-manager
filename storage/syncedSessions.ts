@@ -16,11 +16,14 @@ export async function getSyncedSessions(): Promise<SyncSession[]> {
 export function getSessionTabsFingerprint(session: SyncSession): string {
   if (!session || !session.tabs) return "";
   const dev = session.deviceId || "unknown";
-  return `${dev}|` + session.tabs
-    .map((t) => `${t.windowId || 1}:${t.url}`)
-    .filter(Boolean)
-    .sort()
-    .join("|");
+  return (
+    `${dev}|` +
+    session.tabs
+      .map((t) => `${t.windowId || 1}:${t.url}`)
+      .filter(Boolean)
+      .sort()
+      .join("|")
+  );
 }
 
 export async function setSyncedSessions(sessions: SyncSession[]): Promise<void> {
@@ -36,14 +39,16 @@ export async function setSyncedSessions(sessions: SyncSession[]): Promise<void> 
     if (s && s.id) map.set(s.id, s);
   }
 
-  let allSessions = Array.from(map.values());
+  const allSessions = Array.from(map.values());
 
   // 核心去重逻辑：如果两个 Section 快照包含完全一模一样的网页列表，自动去重合并，仅保留最新的一个 Section！
   const fingerprintMap = new Map<string, SyncSession>();
   const deduplicatedList: SyncSession[] = [];
 
   // 按保存时间从新到旧排序
-  allSessions.sort((a, b) => new Date(b.savedAt || 0).getTime() - new Date(a.savedAt || 0).getTime());
+  allSessions.sort(
+    (a, b) => new Date(b.savedAt || 0).getTime() - new Date(a.savedAt || 0).getTime(),
+  );
 
   for (const s of allSessions) {
     const fp = getSessionTabsFingerprint(s);
@@ -97,7 +102,9 @@ export function formatSessionNameTemplate(
 }
 
 /** 自动触发保存当前打开的会话时间轴快照 (参考 Tab Session Manager：包含多窗口结构录制与智能变动检测去重) */
-export async function autoSaveSessionSnapshot(triggerLabel = "自动备份"): Promise<SyncSession | null> {
+export async function autoSaveSessionSnapshot(
+  triggerLabel = "自动备份",
+): Promise<SyncSession | null> {
   try {
     const [tabs, syncSet, template] = await Promise.all([
       exportCurrentTabs(),

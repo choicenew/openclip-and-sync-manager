@@ -52,7 +52,10 @@ export interface SyncProvider {
 }
 
 /** 自动提取和汇总发现的所有设备注册表 */
-export const extractDiscoveredDevices = (data: CloudData, extraDevices: DeviceInfo[] = []): DeviceInfo[] => {
+export const extractDiscoveredDevices = (
+  data: CloudData,
+  extraDevices: DeviceInfo[] = [],
+): DeviceInfo[] => {
   const map = new Map<string, DeviceInfo>();
 
   for (const d of extraDevices) {
@@ -188,11 +191,13 @@ export const parseRemoteJson = (data: any): CloudData => {
   if (!data) return { entries: [], settings: [], devices: [] };
 
   const parsedDevices: DeviceInfo[] = Array.isArray(data.devices)
-    ? data.devices.map((d: any) => ({
-        deviceId: d.deviceId || "",
-        deviceName: d.deviceName || "设备",
-        lastActive: typeof d.lastActive === "number" ? d.lastActive : Date.now(),
-      })).filter((d: any) => !!d.deviceId)
+    ? data.devices
+        .map((d: any) => ({
+          deviceId: d.deviceId || "",
+          deviceName: d.deviceName || "设备",
+          lastActive: typeof d.lastActive === "number" ? d.lastActive : Date.now(),
+        }))
+        .filter((d: any) => !!d.deviceId)
     : [];
 
   const bookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
@@ -204,7 +209,8 @@ export const parseRemoteJson = (data: any): CloudData => {
   if (Array.isArray(data.entries)) {
     const parsedData: CloudData = {
       entries: data.entries.map((e: any) => {
-        const text = typeof e.content === "string" ? e.content : typeof e.text === "string" ? e.text : "";
+        const text =
+          typeof e.content === "string" ? e.content : typeof e.text === "string" ? e.text : "";
         const id = e.id || createHash("sha256").update(text).digest("hex");
         return {
           id,
@@ -216,7 +222,12 @@ export const parseRemoteJson = (data: any): CloudData => {
           isPinned: !!(e.isPinned || e.pinned),
           deviceId: typeof e.deviceId === "string" ? e.deviceId : undefined,
           deviceName: typeof e.deviceName === "string" ? e.deviceName : undefined,
-          tags: typeof e.tags === "string" ? e.tags : Array.isArray(e.tags) ? JSON.stringify(e.tags) : undefined,
+          tags:
+            typeof e.tags === "string"
+              ? e.tags
+              : Array.isArray(e.tags)
+                ? JSON.stringify(e.tags)
+                : undefined,
         };
       }),
       settings: Array.isArray(data.settings) ? data.settings : [],
@@ -234,7 +245,8 @@ export const parseRemoteJson = (data: any): CloudData => {
   if (Array.isArray(data)) {
     const parsedData: CloudData = {
       entries: data.map((e: any) => {
-        const text = typeof e.content === "string" ? e.content : typeof e.text === "string" ? e.text : "";
+        const text =
+          typeof e.content === "string" ? e.content : typeof e.text === "string" ? e.text : "";
         const id = e.id || createHash("sha256").update(text).digest("hex");
         return {
           id,
@@ -246,7 +258,12 @@ export const parseRemoteJson = (data: any): CloudData => {
           isPinned: !!(e.isPinned || e.pinned),
           deviceId: typeof e.deviceId === "string" ? e.deviceId : undefined,
           deviceName: typeof e.deviceName === "string" ? e.deviceName : undefined,
-          tags: typeof e.tags === "string" ? e.tags : Array.isArray(e.tags) ? JSON.stringify(e.tags) : undefined,
+          tags:
+            typeof e.tags === "string"
+              ? e.tags
+              : Array.isArray(e.tags)
+                ? JSON.stringify(e.tags)
+                : undefined,
         };
       }),
       settings: [],
@@ -319,13 +336,28 @@ export const mergeCloudData = (local: CloudData, remote: CloudData): CloudData =
 
   const mergeArrayByUrl = (a?: any[], b?: any[]) => {
     const map = new Map<string, any>();
-    for (const item of a || []) if (item && item.url) map.set(item.url, { ...item, deviceIds: getDevIds(item) });
-    for (const item of b || []) if (item && item.url) {
-      const existing = map.get(item.url);
-      const bDevs = getDevIds(item);
-      const combinedDevs = existing ? Array.from(new Set([...getDevIds(existing), ...bDevs])) : bDevs;
-      map.set(item.url, existing ? { ...existing, ...item, deviceId: existing.deviceId || item.deviceId, deviceName: existing.deviceName || item.deviceName, deviceIds: combinedDevs } : { ...item, deviceIds: bDevs });
-    }
+    for (const item of a || [])
+      if (item && item.url) map.set(item.url, { ...item, deviceIds: getDevIds(item) });
+    for (const item of b || [])
+      if (item && item.url) {
+        const existing = map.get(item.url);
+        const bDevs = getDevIds(item);
+        const combinedDevs = existing
+          ? Array.from(new Set([...getDevIds(existing), ...bDevs]))
+          : bDevs;
+        map.set(
+          item.url,
+          existing
+            ? {
+                ...existing,
+                ...item,
+                deviceId: existing.deviceId || item.deviceId,
+                deviceName: existing.deviceName || item.deviceName,
+                deviceIds: combinedDevs,
+              }
+            : { ...item, deviceIds: bDevs },
+        );
+      }
     return Array.from(map.values());
   };
 
@@ -374,12 +406,26 @@ export const mergeCloudData = (local: CloudData, remote: CloudData): CloudData =
   const mergeExtsArray = (a?: any[], b?: any[]) => {
     const map = new Map<string, any>();
     for (const e of a || []) if (e && e.id) map.set(e.id, { ...e, deviceIds: getDevIds(e) });
-    for (const e of b || []) if (e && e.id) {
-      const existing = map.get(e.id);
-      const bDevs = getDevIds(e);
-      const combinedDevs = existing ? Array.from(new Set([...getDevIds(existing), ...bDevs])) : bDevs;
-      map.set(e.id, existing ? { ...existing, ...e, deviceId: existing.deviceId || e.deviceId, deviceName: existing.deviceName || e.deviceName, deviceIds: combinedDevs } : { ...e, deviceIds: bDevs });
-    }
+    for (const e of b || [])
+      if (e && e.id) {
+        const existing = map.get(e.id);
+        const bDevs = getDevIds(e);
+        const combinedDevs = existing
+          ? Array.from(new Set([...getDevIds(existing), ...bDevs]))
+          : bDevs;
+        map.set(
+          e.id,
+          existing
+            ? {
+                ...existing,
+                ...e,
+                deviceId: existing.deviceId || e.deviceId,
+                deviceName: existing.deviceName || e.deviceName,
+                deviceIds: combinedDevs,
+              }
+            : { ...e, deviceIds: bDevs },
+        );
+      }
     return Array.from(map.values());
   };
 
@@ -520,7 +566,11 @@ export const createWebDavProvider = (
   password: string,
   path: string,
 ): SyncProvider => {
-  const cleanPath = path ? (path.startsWith("/") ? path : `/${path}`) : "/OpenClipSync/openclip-sync.json";
+  const cleanPath = path
+    ? path.startsWith("/")
+      ? path
+      : `/${path}`
+    : "/OpenClipSync/openclip-sync.json";
   const baseUrl = url.replace(/\/$/, "");
   const fileUrl = baseUrl + cleanPath;
   const authHeader = "Basic " + btoa(unescape(encodeURIComponent(`${username}:${password}`)));
@@ -576,7 +626,10 @@ export const createWebDavProvider = (
         } catch {}
 
         try {
-          const masterRes = await fetch(masterConfigFileUrl, { method: "GET", headers: baseHeaders });
+          const masterRes = await fetch(masterConfigFileUrl, {
+            method: "GET",
+            headers: baseHeaders,
+          });
           if (masterRes.ok) {
             const masterText = await masterRes.text();
             const masterJson = JSON.parse(masterText);
@@ -758,7 +811,9 @@ export const createOneDriveProvider = (
         await updateProviderStatus("onedrive", {
           status: "success",
           lastSyncTime: Date.now(),
-          message: settings.enableCompression ? "OneDrive 上传成功 (Gzip 压缩)" : "OneDrive 上传成功",
+          message: settings.enableCompression
+            ? "OneDrive 上传成功 (Gzip 压缩)"
+            : "OneDrive 上传成功",
           itemCount: payloadData.entries.length,
         });
       } catch (e: any) {
@@ -902,7 +957,9 @@ export const createGoogleDriveProvider = (
         await updateProviderStatus("googledrive", {
           status: "success",
           lastSyncTime: Date.now(),
-          message: settings.enableCompression ? "Google Drive 上传成功 (Gzip 压缩)" : "Google Drive 上传成功",
+          message: settings.enableCompression
+            ? "Google Drive 上传成功 (Gzip 压缩)"
+            : "Google Drive 上传成功",
           itemCount: payloadData.entries.length,
         });
       } catch (e: any) {

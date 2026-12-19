@@ -27,7 +27,10 @@ export function isImageContent(content: string): boolean {
 export function isJsonContent(content: string): { isJson: boolean; formatted?: string } {
   if (!content) return { isJson: false };
   const trimmed = content.trim();
-  if ((!trimmed.startsWith("{") || !trimmed.endsWith("}")) && (!trimmed.startsWith("[") || !trimmed.endsWith("]"))) {
+  if (
+    (!trimmed.startsWith("{") || !trimmed.endsWith("}")) &&
+    (!trimmed.startsWith("[") || !trimmed.endsWith("]"))
+  ) {
     return { isJson: false };
   }
   try {

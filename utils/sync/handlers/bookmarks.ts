@@ -49,7 +49,9 @@ export async function exportBookmarksTree(): Promise<SyncBookmark[]> {
 }
 
 /** 获取并提取书签节点中的所有 URL 与标题 map */
-export function extractBookmarkUrls(nodes: SyncBookmark[]): Map<string, { title: string; url: string }> {
+export function extractBookmarkUrls(
+  nodes: SyncBookmark[],
+): Map<string, { title: string; url: string }> {
   const map = new Map<string, { title: string; url: string }>();
   function walk(items: SyncBookmark[]) {
     for (const item of items) {

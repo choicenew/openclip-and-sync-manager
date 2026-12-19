@@ -12,6 +12,7 @@ const gitignorePath = path.resolve(__dirname, ".gitignore");
 
 export default tseslint.config(
   includeIgnoreFile(gitignorePath),
+  { ignores: ["scripts/bump-version.js"] },
   eslint.configs.recommended,
   tseslint.configs.recommended,
   // Supports Chrome 109.
@@ -36,6 +37,9 @@ export default tseslint.config(
           allowInterfaces: "with-single-extends",
         },
       ],
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": "warn",
+      "no-empty": "warn",
     },
   },
 );

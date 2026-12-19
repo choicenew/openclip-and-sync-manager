@@ -24,7 +24,9 @@ export async function exportHistory(daysLimit = 0, maxCount = 5000): Promise<Syn
     const items = await chrome.history.search(searchOptions);
 
     return items
-      .filter((item) => item.url && (item.url.startsWith("http://") || item.url.startsWith("https://")))
+      .filter(
+        (item) => item.url && (item.url.startsWith("http://") || item.url.startsWith("https://")),
+      )
       .slice(0, maxCount)
       .map((item) => ({
         url: item.url!,
@@ -43,7 +45,8 @@ export async function importHistory(items: SyncHistoryItem[]): Promise<number> {
   if (typeof chrome === "undefined" || !chrome.history) return 0;
   let added = 0;
   for (const item of items) {
-    if (!item.url || (!item.url.startsWith("http://") && !item.url.startsWith("https://"))) continue;
+    if (!item.url || (!item.url.startsWith("http://") && !item.url.startsWith("https://")))
+      continue;
     try {
       await chrome.history.addUrl({ url: item.url });
       added++;

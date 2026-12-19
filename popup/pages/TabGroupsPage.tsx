@@ -121,7 +121,10 @@ export const TabGroupsPage: React.FC = () => {
 
     if (typeof chrome !== "undefined") {
       const handleStorageChange = (changes: any, areaName: string) => {
-        if (areaName === "local" && (changes.openclip_live_tab_groups || changes.openclip_permanently_saved_groups)) {
+        if (
+          areaName === "local" &&
+          (changes.openclip_live_tab_groups || changes.openclip_permanently_saved_groups)
+        ) {
           loadAllData();
         }
       };
@@ -220,7 +223,11 @@ export const TabGroupsPage: React.FC = () => {
       // 2. 同时将其保存到资产库
       const memberTabs = openTabs
         .filter((t) => selectedTabIds.has(t.id!))
-        .map((t) => ({ title: t.title || t.url || "", url: t.url || "", favIconUrl: t.favIconUrl }));
+        .map((t) => ({
+          title: t.title || t.url || "",
+          url: t.url || "",
+          favIconUrl: t.favIconUrl,
+        }));
 
       const newAsset: ActiveTabGroup = {
         id: `saved_asset_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -238,7 +245,9 @@ export const TabGroupsPage: React.FC = () => {
         );
       });
 
-      await chrome.storage.local.set({ openclip_permanently_saved_groups: [newAsset, ...existing] });
+      await chrome.storage.local.set({
+        openclip_permanently_saved_groups: [newAsset, ...existing],
+      });
 
       setNewGroupTitle("");
       setSelectedTabIds(new Set());
@@ -261,7 +270,11 @@ export const TabGroupsPage: React.FC = () => {
         const tabIds: number[] = [];
         if (win.tabs?.[0]?.id) tabIds.push(win.tabs[0].id);
         for (let i = 1; i < validTabs.length; i++) {
-          const created = await chrome.tabs.create({ windowId: win.id, url: validTabs[i].url, active: false });
+          const created = await chrome.tabs.create({
+            windowId: win.id,
+            url: validTabs[i].url,
+            active: false,
+          });
           if (created.id) tabIds.push(created.id);
         }
         if (chrome.tabGroups && tabIds.length > 0) {
@@ -293,29 +306,60 @@ export const TabGroupsPage: React.FC = () => {
   const colors = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
 
   const handleCopyGroupUrls = (tabs: { url: string; title?: string }[]) => {
-    const urls = tabs.map((t) => t.url).filter(Boolean).join("\n");
+    const urls = tabs
+      .map((t) => t.url)
+      .filter(Boolean)
+      .join("\n");
     navigator.clipboard.writeText(urls);
     showToast(`已批量复制组内 ${tabs.length} 个标签页链接！`);
   };
 
   const filteredActive = activeGroups.filter(
-    (g) => g.title.toLowerCase().includes(search.toLowerCase()) || g.tabs.some((t) => t.title.toLowerCase().includes(search.toLowerCase())),
+    (g) =>
+      g.title.toLowerCase().includes(search.toLowerCase()) ||
+      g.tabs.some((t) => t.title.toLowerCase().includes(search.toLowerCase())),
   );
 
   const filteredSaved = savedGroups.filter(
-    (g) => g.title.toLowerCase().includes(search.toLowerCase()) || g.tabs.some((t) => t.title.toLowerCase().includes(search.toLowerCase())),
+    (g) =>
+      g.title.toLowerCase().includes(search.toLowerCase()) ||
+      g.tabs.some((t) => t.title.toLowerCase().includes(search.toLowerCase())),
   );
 
   return (
-    <div style={{ padding: "12px", display: "flex", flexDirection: "column", gap: "12px", height: "100%", overflowY: "auto" }}>
+    <div
+      style={{
+        padding: "12px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        height: "100%",
+        overflowY: "auto",
+      }}
+    >
       {toastMsg && (
-        <div className="native-card" style={{ backgroundColor: "var(--primary-color)", color: "#fff", padding: "6px 12px", fontSize: "11px" }}>
+        <div
+          className="native-card"
+          style={{
+            backgroundColor: "var(--primary-color)",
+            color: "#fff",
+            padding: "6px 12px",
+            fontSize: "11px",
+          }}
+        >
           🔔 {toastMsg}
         </div>
       )}
 
       {/* 视图模式切换 */}
-      <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid var(--border-color)", paddingBottom: "8px" }}>
+      <div
+        style={{
+          display: "flex",
+          gap: "8px",
+          borderBottom: "1px solid var(--border-color)",
+          paddingBottom: "8px",
+        }}
+      >
         <button
           onClick={() => setViewMode("groups")}
           style={{
@@ -324,10 +368,12 @@ export const TabGroupsPage: React.FC = () => {
             fontWeight: 600,
             borderRadius: "6px",
             border: "none",
-            backgroundColor: viewMode === "groups" ? "var(--primary-color, #6366f1)" : "transparent",
+            backgroundColor:
+              viewMode === "groups" ? "var(--primary-color, #6366f1)" : "transparent",
             color: viewMode === "groups" ? "#ffffff" : "var(--text-color)",
             cursor: "pointer",
-          }}>
+          }}
+        >
           📁 标签组列表
         </button>
         <button
@@ -338,10 +384,12 @@ export const TabGroupsPage: React.FC = () => {
             fontWeight: 600,
             borderRadius: "6px",
             border: "none",
-            backgroundColor: viewMode === "kanban" ? "var(--primary-color, #6366f1)" : "transparent",
+            backgroundColor:
+              viewMode === "kanban" ? "var(--primary-color, #6366f1)" : "transparent",
             color: viewMode === "kanban" ? "#ffffff" : "var(--text-color)",
             cursor: "pointer",
-          }}>
+          }}
+        >
           📋 工作区看板
         </button>
       </div>
@@ -351,192 +399,385 @@ export const TabGroupsPage: React.FC = () => {
       ) : (
         <>
           {/* 控流面板 B: 【数据视角】Tab Groups 允许同步到的云节点 */}
-      <div className="native-card" style={{ borderColor: "var(--primary-color)", backgroundColor: "rgba(79, 70, 229, 0.02)" }}>
-        <div style={{ fontWeight: 600, fontSize: "12px", marginBottom: "4px" }}>
-          📡 【数据选途径】Tab Groups 标签组允许同步到的云端 Backend 节点：
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", fontSize: "11px" }}>
-          {Object.entries(allowedProviders).map(([providerKey, allowed]) => (
-            <label key={providerKey} style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}>
-              <input
-                type="checkbox"
-                checked={allowed}
-                onChange={(e) => handleToggleProvider(providerKey, e.target.checked)}
-              />
-              <span style={{ textTransform: "capitalize" }}>{providerKey}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      {/* 搜索栏 */}
-      <div className="native-card flex-between">
-        <input
-          type="text"
-          className="native-input flex-1"
-          placeholder="搜索组名或组内网页..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <button className="native-btn native-btn-sm native-btn-subtle" onClick={loadAllData} style={{ marginLeft: "8px" }}>
-          🔄 刷新数据
-        </button>
-      </div>
-
-      {/* 轨 1：当前视窗正活跃打开的 Tab Groups (配有 [💾 保存此 Tab Group] 按钮) */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <div className="flex-between">
-          <span style={{ fontWeight: 700, fontSize: "12px" }}>🟢 当前视窗活跃中的 Tab Groups ({filteredActive.length})</span>
-          <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>正在浏览器标签栏排开的组</span>
-        </div>
-
-        {filteredActive.length === 0 ? (
-          <div style={{ fontSize: "11px", color: "var(--text-dimmed)", padding: "10px", textAlign: "center" }}>
-            当前视窗暂无活动 Tab Group (可在下方选择网页手动新建组与保存)
-          </div>
-        ) : (
-          filteredActive.map((g) => (
-            <div key={g.id} className="native-card-subtle tab-group-container" style={{ borderLeft: "5px solid var(--primary-color)" }}>
-              {editingGroupId === g.id ? (
-                <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
-                  <input type="text" className="native-input flex-1" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
-                  <select className="native-select" value={editColor} onChange={(e) => setEditColor(e.target.value)}>
-                    {colors.map((c) => (<option key={c} value={c}>{c}</option>))}
-                  </select>
-                  <button className="native-btn native-btn-sm" onClick={() => handleUpdateGroup(g.id)}>保存</button>
-                  <button className="native-btn native-btn-sm native-btn-subtle" onClick={() => setEditingGroupId(null)}>取消</button>
-                </div>
-              ) : (
-                <div className="flex-between" style={{ marginBottom: "6px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                    <span className={`native-badge native-badge-${g.color}`}>📁 {g.title}</span>
-                    <span style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>({g.tabs.length} 标签)</span>
-                  </div>
-                  <div style={{ display: "flex", gap: "6px" }}>
-                    <button className="native-btn native-btn-sm native-btn-subtle" onClick={() => handleCopyGroupUrls(g.tabs)}>
-                      📋 批量复制组内链接
-                    </button>
-                    <button className="native-btn native-btn-sm" onClick={() => handleSaveTabGroupToAsset(g)}>
-                      💾 保存此 Tab Group
-                    </button>
-                    <button
-                      className="native-btn native-btn-sm native-btn-subtle"
-                      onClick={() => { setEditingGroupId(g.id); setEditTitle(g.title); setEditColor(g.color); }}>
-                      ✏️ 改名/颜色
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "4px", paddingLeft: "8px" }}>
-                {g.tabs.map((tab, idx) => (
-                  <div key={tab.id || idx} className="native-card-subtle flex-between" style={{ padding: "3px 6px", fontSize: "11px" }}>
-                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {tab.title}
-                    </span>
-                    <span style={{ fontSize: "10px", color: "var(--text-dimmed)", marginLeft: "8px" }}>{tab.url.slice(0, 30)}...</span>
-                  </div>
-                ))}
-              </div>
+          <div
+            className="native-card"
+            style={{
+              borderColor: "var(--primary-color)",
+              backgroundColor: "rgba(79, 70, 229, 0.02)",
+            }}
+          >
+            <div style={{ fontWeight: 600, fontSize: "12px", marginBottom: "4px" }}>
+              📡 【数据选途径】Tab Groups 标签组允许同步到的云端 Backend 节点：
             </div>
-          ))
-        )}
-      </div>
-
-      {/* 轨 2：全量固化与已保存的 Tab Groups 资产库 (网页关闭后永不丢失，可随时恢复) */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <div className="flex-between">
-          <span style={{ fontWeight: 700, fontSize: "12px", color: "var(--primary-color)" }}>
-            💾 已保存的 Tab Groups 资产库 ({filteredSaved.length})
-          </span>
-          <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>关闭网页后永不丢失，随时恢复</span>
-        </div>
-
-        {filteredSaved.length === 0 ? (
-          <div style={{ fontSize: "11px", color: "var(--text-dimmed)", padding: "10px", textAlign: "center" }}>
-            暂无已保存的 Tab Group 资产 (可在上方对活动组点击「💾 保存此 Tab Group」)
-          </div>
-        ) : (
-          filteredSaved.map((g) => (
-            <div key={g.id} className="native-card-subtle tab-group-container" style={{ borderLeft: "5px solid #10b981", backgroundColor: "rgba(16, 185, 129, 0.03)" }}>
-              <div className="flex-between" style={{ marginBottom: "6px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <span className={`native-badge native-badge-${g.color}`}>📁 {g.title}</span>
-                  <span style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>({g.tabs.length} 标签页)</span>
-                </div>
-                <div style={{ display: "flex", gap: "6px" }}>
-                  <button className="native-btn native-btn-sm native-btn-subtle" onClick={() => handleCopyGroupUrls(g.tabs)}>
-                    📋 批量复制组内链接
-                  </button>
-                  <button className="native-btn native-btn-sm" onClick={() => handleRestoreGroup(g)}>
-                    🚀 在新窗口一键还原 Tab Group
-                  </button>
-                  <button className="native-btn native-btn-sm" style={{ backgroundColor: "#ef4444" }} onClick={() => handleDeleteSavedAsset(g.id)}>
-                    🗑️ 删除
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "4px", paddingLeft: "8px" }}>
-                {g.tabs.map((tab, idx) => (
-                  <div key={idx} className="native-card-subtle flex-between" style={{ padding: "3px 6px", fontSize: "11px" }}>
-                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tab.title}</span>
-                    <span style={{ fontSize: "10px", color: "var(--text-dimmed)", marginLeft: "8px" }}>{tab.url.slice(0, 30)}...</span>
-                  </div>
-                ))}
-              </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", fontSize: "11px" }}>
+              {Object.entries(allowedProviders).map(([providerKey, allowed]) => (
+                <label
+                  key={providerKey}
+                  style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={allowed}
+                    onChange={(e) => handleToggleProvider(providerKey, e.target.checked)}
+                  />
+                  <span style={{ textTransform: "capitalize" }}>{providerKey}</span>
+                </label>
+              ))}
             </div>
-          ))
-        )}
-      </div>
+          </div>
 
-      {/* 轨 3：当前打开网页一键手动勾选新建 & 保存为新 Tab Group 工作台 */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <div className="flex-between">
-          <span style={{ fontWeight: 700, fontSize: "12px" }}>➕ 勾选当前已打开网页，直接打组并保存</span>
-          <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>选择下方任意网页创建新 Tab Group</span>
-        </div>
+          {/* 搜索栏 */}
+          <div className="native-card flex-between">
+            <input
+              type="text"
+              className="native-input flex-1"
+              placeholder="搜索组名或组内网页..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button
+              className="native-btn native-btn-sm native-btn-subtle"
+              onClick={loadAllData}
+              style={{ marginLeft: "8px" }}
+            >
+              🔄 刷新数据
+            </button>
+          </div>
 
-        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-          <input
-            type="text"
-            className="native-input flex-1"
-            placeholder="输入新 Tab Group 名称..."
-            value={newGroupTitle}
-            onChange={(e) => setNewGroupTitle(e.target.value)}
-          />
-          <select className="native-select" value={selectedColor} onChange={(e) => setSelectedColor(e.target.value)}>
-            {colors.map((c) => (<option key={c} value={c}>{c}</option>))}
-          </select>
-          <button
-            className="native-btn native-btn-sm"
-            disabled={selectedTabIds.size === 0}
-            onClick={handleGroupSelectedOpenTabs}>
-            💾 打包建组并保存 ({selectedTabIds.size})
-          </button>
-        </div>
+          {/* 轨 1：当前视窗正活跃打开的 Tab Groups (配有 [💾 保存此 Tab Group] 按钮) */}
+          <div
+            className="native-card"
+            style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+          >
+            <div className="flex-between">
+              <span style={{ fontWeight: 700, fontSize: "12px" }}>
+                🟢 当前视窗活跃中的 Tab Groups ({filteredActive.length})
+              </span>
+              <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+                正在浏览器标签栏排开的组
+              </span>
+            </div>
 
-        <div style={{ maxHeight: "150px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "4px" }}>
-          {openTabs.map((t) => (
-            <label key={t.id} className="native-card-subtle flex-between" style={{ padding: "4px 8px", cursor: "pointer", fontSize: "11px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", overflow: "hidden" }}>
-                <input
-                  type="checkbox"
-                  checked={selectedTabIds.has(t.id!)}
-                  onChange={(e) => {
-                    const next = new Set(selectedTabIds);
-                    if (e.target.checked) next.add(t.id!);
-                    else next.delete(t.id!);
-                    setSelectedTabIds(next);
+            {filteredActive.length === 0 ? (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "var(--text-dimmed)",
+                  padding: "10px",
+                  textAlign: "center",
+                }}
+              >
+                当前视窗暂无活动 Tab Group (可在下方选择网页手动新建组与保存)
+              </div>
+            ) : (
+              filteredActive.map((g) => (
+                <div
+                  key={g.id}
+                  className="native-card-subtle tab-group-container"
+                  style={{ borderLeft: "5px solid var(--primary-color)" }}
+                >
+                  {editingGroupId === g.id ? (
+                    <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
+                      <input
+                        type="text"
+                        className="native-input flex-1"
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                      />
+                      <select
+                        className="native-select"
+                        value={editColor}
+                        onChange={(e) => setEditColor(e.target.value)}
+                      >
+                        {colors.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="native-btn native-btn-sm"
+                        onClick={() => handleUpdateGroup(g.id)}
+                      >
+                        保存
+                      </button>
+                      <button
+                        className="native-btn native-btn-sm native-btn-subtle"
+                        onClick={() => setEditingGroupId(null)}
+                      >
+                        取消
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex-between" style={{ marginBottom: "6px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span className={`native-badge native-badge-${g.color}`}>📁 {g.title}</span>
+                        <span style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
+                          ({g.tabs.length} 标签)
+                        </span>
+                      </div>
+                      <div style={{ display: "flex", gap: "6px" }}>
+                        <button
+                          className="native-btn native-btn-sm native-btn-subtle"
+                          onClick={() => handleCopyGroupUrls(g.tabs)}
+                        >
+                          📋 批量复制组内链接
+                        </button>
+                        <button
+                          className="native-btn native-btn-sm"
+                          onClick={() => handleSaveTabGroupToAsset(g)}
+                        >
+                          💾 保存此 Tab Group
+                        </button>
+                        <button
+                          className="native-btn native-btn-sm native-btn-subtle"
+                          onClick={() => {
+                            setEditingGroupId(g.id);
+                            setEditTitle(g.title);
+                            setEditColor(g.color);
+                          }}
+                        >
+                          ✏️ 改名/颜色
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "4px",
+                      paddingLeft: "8px",
+                    }}
+                  >
+                    {g.tabs.map((tab, idx) => (
+                      <div
+                        key={tab.id || idx}
+                        className="native-card-subtle flex-between"
+                        style={{ padding: "3px 6px", fontSize: "11px" }}
+                      >
+                        <span
+                          style={{
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {tab.title}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            color: "var(--text-dimmed)",
+                            marginLeft: "8px",
+                          }}
+                        >
+                          {tab.url.slice(0, 30)}...
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* 轨 2：全量固化与已保存的 Tab Groups 资产库 (网页关闭后永不丢失，可随时恢复) */}
+          <div
+            className="native-card"
+            style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+          >
+            <div className="flex-between">
+              <span style={{ fontWeight: 700, fontSize: "12px", color: "var(--primary-color)" }}>
+                💾 已保存的 Tab Groups 资产库 ({filteredSaved.length})
+              </span>
+              <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+                关闭网页后永不丢失，随时恢复
+              </span>
+            </div>
+
+            {filteredSaved.length === 0 ? (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "var(--text-dimmed)",
+                  padding: "10px",
+                  textAlign: "center",
+                }}
+              >
+                暂无已保存的 Tab Group 资产 (可在上方对活动组点击「💾 保存此 Tab Group」)
+              </div>
+            ) : (
+              filteredSaved.map((g) => (
+                <div
+                  key={g.id}
+                  className="native-card-subtle tab-group-container"
+                  style={{
+                    borderLeft: "5px solid #10b981",
+                    backgroundColor: "rgba(16, 185, 129, 0.03)",
                   }}
-                />
-                <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.title}</span>
-              </div>
-              <span style={{ fontSize: "10px", color: "var(--text-dimmed)", marginLeft: "8px" }}>{t.url.slice(0, 25)}...</span>
-            </label>
-          ))}
-        </div>
-      </div>
+                >
+                  <div className="flex-between" style={{ marginBottom: "6px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                      <span className={`native-badge native-badge-${g.color}`}>📁 {g.title}</span>
+                      <span style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
+                        ({g.tabs.length} 标签页)
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", gap: "6px" }}>
+                      <button
+                        className="native-btn native-btn-sm native-btn-subtle"
+                        onClick={() => handleCopyGroupUrls(g.tabs)}
+                      >
+                        📋 批量复制组内链接
+                      </button>
+                      <button
+                        className="native-btn native-btn-sm"
+                        onClick={() => handleRestoreGroup(g)}
+                      >
+                        🚀 在新窗口一键还原 Tab Group
+                      </button>
+                      <button
+                        className="native-btn native-btn-sm"
+                        style={{ backgroundColor: "#ef4444" }}
+                        onClick={() => handleDeleteSavedAsset(g.id)}
+                      >
+                        🗑️ 删除
+                      </button>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "4px",
+                      paddingLeft: "8px",
+                    }}
+                  >
+                    {g.tabs.map((tab, idx) => (
+                      <div
+                        key={idx}
+                        className="native-card-subtle flex-between"
+                        style={{ padding: "3px 6px", fontSize: "11px" }}
+                      >
+                        <span
+                          style={{
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {tab.title}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            color: "var(--text-dimmed)",
+                            marginLeft: "8px",
+                          }}
+                        >
+                          {tab.url.slice(0, 30)}...
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* 轨 3：当前打开网页一键手动勾选新建 & 保存为新 Tab Group 工作台 */}
+          <div
+            className="native-card"
+            style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+          >
+            <div className="flex-between">
+              <span style={{ fontWeight: 700, fontSize: "12px" }}>
+                ➕ 勾选当前已打开网页，直接打组并保存
+              </span>
+              <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+                选择下方任意网页创建新 Tab Group
+              </span>
+            </div>
+
+            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+              <input
+                type="text"
+                className="native-input flex-1"
+                placeholder="输入新 Tab Group 名称..."
+                value={newGroupTitle}
+                onChange={(e) => setNewGroupTitle(e.target.value)}
+              />
+              <select
+                className="native-select"
+                value={selectedColor}
+                onChange={(e) => setSelectedColor(e.target.value)}
+              >
+                {colors.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="native-btn native-btn-sm"
+                disabled={selectedTabIds.size === 0}
+                onClick={handleGroupSelectedOpenTabs}
+              >
+                💾 打包建组并保存 ({selectedTabIds.size})
+              </button>
+            </div>
+
+            <div
+              style={{
+                maxHeight: "150px",
+                overflowY: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "4px",
+              }}
+            >
+              {openTabs.map((t) => (
+                <label
+                  key={t.id}
+                  className="native-card-subtle flex-between"
+                  style={{ padding: "4px 8px", cursor: "pointer", fontSize: "11px" }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedTabIds.has(t.id!)}
+                      onChange={(e) => {
+                        const next = new Set(selectedTabIds);
+                        if (e.target.checked) next.add(t.id!);
+                        else next.delete(t.id!);
+                        setSelectedTabIds(next);
+                      }}
+                    />
+                    <span
+                      style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                    >
+                      {t.title}
+                    </span>
+                  </div>
+                  <span
+                    style={{ fontSize: "10px", color: "var(--text-dimmed)", marginLeft: "8px" }}
+                  >
+                    {t.url.slice(0, 25)}...
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
         </>
       )}
     </div>

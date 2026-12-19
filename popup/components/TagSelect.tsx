@@ -40,7 +40,8 @@ export const TagSelect: React.FC<Props> = ({ entryId }) => {
         className="native-btn native-btn-sm native-btn-subtle"
         style={{ padding: "2px 4px" }}
         title="添加/选择标签"
-        onClick={() => setOpened(!opened)}>
+        onClick={() => setOpened(!opened)}
+      >
         🏷️
       </button>
 
@@ -58,7 +59,8 @@ export const TagSelect: React.FC<Props> = ({ entryId }) => {
             flexDirection: "column",
             gap: "6px",
             boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-          }}>
+          }}
+        >
           <div style={{ display: "flex", gap: "4px" }}>
             <input
               type="text"
@@ -73,11 +75,28 @@ export const TagSelect: React.FC<Props> = ({ entryId }) => {
             </button>
           </div>
 
-          <div style={{ maxHeight: "120px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "4px" }}>
+          <div
+            style={{
+              maxHeight: "120px",
+              overflowY: "auto",
+              display: "flex",
+              flexDirection: "column",
+              gap: "4px",
+            }}
+          >
             {allTags.map((tag) => {
               const isChecked = currentTags.has(tag);
               return (
-                <label key={tag} style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", cursor: "pointer" }}>
+                <label
+                  key={tag}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    fontSize: "11px",
+                    cursor: "pointer",
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={isChecked}
@@ -92,7 +111,8 @@ export const TagSelect: React.FC<Props> = ({ entryId }) => {
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             style={{ width: "100%", fontSize: "10px" }}
-            onClick={() => setOpened(false)}>
+            onClick={() => setOpened(false)}
+          >
             关闭
           </button>
         </div>

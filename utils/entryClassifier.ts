@@ -25,7 +25,10 @@ export function classifyEntryContent(content: string): string[] {
   }
 
   // 4. JSON 结构检测
-  if ((text.startsWith("{") && text.endsWith("}")) || (text.startsWith("[") && text.endsWith("]"))) {
+  if (
+    (text.startsWith("{") && text.endsWith("}")) ||
+    (text.startsWith("[") && text.endsWith("]"))
+  ) {
     try {
       JSON.parse(text);
       tags.push("#JSON");

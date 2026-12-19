@@ -34,7 +34,7 @@ export interface SyncSession {
   savedAt: string;
   label?: string;
   windowsNumber?: number; // 窗口总数 (例如 2 个独立窗口)
-  tabsCount?: number;     // 标签页总数
+  tabsCount?: number; // 标签页总数
   windowsInfo?: SyncWindowInfo[]; // 窗口结构元数据列表
   tabs: SyncTab[];
 }
@@ -44,7 +44,7 @@ export async function exportCurrentTabs(): Promise<SyncTab[]> {
   if (typeof chrome === "undefined" || !chrome.tabs) return [];
   try {
     const tabs = await chrome.tabs.query({});
-    let groupMap = new Map<number, chrome.tabGroups.TabGroup>();
+    const groupMap = new Map<number, chrome.tabGroups.TabGroup>();
 
     // 提取原生 Tab Groups 组元数据（标题、颜色、折叠状态）
     if (chrome.tabGroups) {
@@ -81,7 +81,8 @@ export async function exportCurrentTabs(): Promise<SyncTab[]> {
           winIdx = windowIdMap.get(t.windowId)!;
         }
 
-        const group = t.groupId !== undefined && t.groupId !== -1 ? groupMap.get(t.groupId) : undefined;
+        const group =
+          t.groupId !== undefined && t.groupId !== -1 ? groupMap.get(t.groupId) : undefined;
         return {
           url: t.url!,
           title: t.title || t.url,
@@ -100,12 +101,16 @@ export async function exportCurrentTabs(): Promise<SyncTab[]> {
 }
 
 /** 打包当前设备打开的所有窗口与标签页会话 (记录多窗口元数据及屏幕位置/尺寸信息) */
-export async function exportSession(deviceId: string, deviceName: string, label?: string): Promise<SyncSession> {
+export async function exportSession(
+  deviceId: string,
+  deviceName: string,
+  label?: string,
+): Promise<SyncSession> {
   const tabs = await exportCurrentTabs();
   const windowSet = new Set(tabs.map((t) => t.windowId || 1));
   const windowsNumber = windowSet.size;
 
-  let windowDetailsMap = new Map<number, chrome.windows.Window>();
+  const windowDetailsMap = new Map<number, chrome.windows.Window>();
   if (typeof chrome !== "undefined" && chrome.windows) {
     try {
       const wins = await chrome.windows.getAll();

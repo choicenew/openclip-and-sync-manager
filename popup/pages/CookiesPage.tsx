@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from "react";
+
 import { CookieImportDiffModal } from "~popup/components/CookieImportDiffModal";
 import { getSettings, setSettings } from "~storage/settings";
-import { exportCookies, importCookies, mergeCookies, type SyncCookie } from "~utils/sync/handlers/cookies";
 import { runFullSync } from "~utils/sync/engine";
+import {
+  exportCookies,
+  importCookies,
+  mergeCookies,
+  type SyncCookie,
+} from "~utils/sync/handlers/cookies";
 
 export const CookiesPage: React.FC = () => {
   const [cookiesList, setCookiesList] = useState<SyncCookie[]>([]);
@@ -39,10 +45,7 @@ export const CookiesPage: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [allCookies, appSettings] = await Promise.all([
-        exportCookies(),
-        getSettings(),
-      ]);
+      const [allCookies, appSettings] = await Promise.all([exportCookies(), getSettings()]);
 
       setCookiesList(allCookies);
       setEnableCookieSync(appSettings.enableCookieSync ?? true);
@@ -181,7 +184,9 @@ export const CookiesPage: React.FC = () => {
   };
 
   const handleSaveCookieProfile = async () => {
-    const name = newProfileName.trim() || `账号环境快照 ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    const name =
+      newProfileName.trim() ||
+      `账号环境快照 ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     const newProfile: CookieProfile = {
       id: `profile_${Date.now()}`,
       name,
@@ -220,14 +225,21 @@ export const CookiesPage: React.FC = () => {
     }
 
     if (syncCookieDomains.trim()) {
-      const allowedDomains = syncCookieDomains.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean);
+      const allowedDomains = syncCookieDomains
+        .split(",")
+        .map((d) => d.trim().toLowerCase())
+        .filter(Boolean);
       const isAllowed = allowedDomains.some((ad) => c.domain.toLowerCase().includes(ad));
       if (!isAllowed) return false;
     }
 
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return c.domain.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || c.value.toLowerCase().includes(q);
+    return (
+      c.domain.toLowerCase().includes(q) ||
+      c.name.toLowerCase().includes(q) ||
+      c.value.toLowerCase().includes(q)
+    );
   });
 
   // 按域名分组渲染卡片
@@ -245,17 +257,46 @@ export const CookiesPage: React.FC = () => {
   const domainGroups = groupCookiesByDomain(filteredCookies);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", height: "100%", overflow: "hidden", minHeight: 0 }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px",
+        padding: "12px",
+        height: "100%",
+        overflow: "hidden",
+        minHeight: 0,
+      }}
+    >
       {toastMsg && (
-        <div className="native-card" style={{ backgroundColor: "var(--primary-color)", color: "#fff", padding: "6px 12px", fontSize: "11px" }}>
+        <div
+          className="native-card"
+          style={{
+            backgroundColor: "var(--primary-color)",
+            color: "#fff",
+            padding: "6px 12px",
+            fontSize: "11px",
+          }}
+        >
           🔔 {toastMsg}
         </div>
       )}
 
       {/* 控制配置 Bar */}
-      <div className="native-card flex-between" style={{ fontSize: "11px", gap: "10px", flexWrap: "wrap" }}>
+      <div
+        className="native-card flex-between"
+        style={{ fontSize: "11px", gap: "10px", flexWrap: "wrap" }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", fontWeight: 600 }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              cursor: "pointer",
+              fontWeight: 600,
+            }}
+          >
             <input
               type="checkbox"
               checked={enableCookieSync}
@@ -275,7 +316,10 @@ export const CookiesPage: React.FC = () => {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <label className="native-btn native-btn-sm native-btn-subtle" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}>
+          <label
+            className="native-btn native-btn-sm native-btn-subtle"
+            style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+          >
             📥 导入 Cookie 文件
             <input
               type="file"
@@ -284,7 +328,10 @@ export const CookiesPage: React.FC = () => {
               onChange={handleImportCookiesJson}
             />
           </label>
-          <button className="native-btn native-btn-sm native-btn-subtle" onClick={handleExportCookiesJson}>
+          <button
+            className="native-btn native-btn-sm native-btn-subtle"
+            onClick={handleExportCookiesJson}
+          >
             📄 导出备份
           </button>
           <button className="native-btn native-btn-sm" onClick={handlePurgeAnalyticsCookies}>
@@ -297,7 +344,16 @@ export const CookiesPage: React.FC = () => {
       </div>
 
       {/* 多账号环境切片与快照切换器 (解决账户A被账户B踢走/多账号覆盖冲突问题) */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "11px", backgroundColor: "rgba(79, 70, 229, 0.02)" }}>
+      <div
+        className="native-card"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "6px",
+          fontSize: "11px",
+          backgroundColor: "rgba(79, 70, 229, 0.02)",
+        }}
+      >
         <div className="flex-between">
           <span style={{ fontWeight: 600, color: "var(--primary-color)" }}>
             🎭 账号多环境快照管理 (避免账户 A 与账户 B 登录态互相覆盖踢走)：
@@ -323,7 +379,8 @@ export const CookiesPage: React.FC = () => {
               <div
                 key={p.id}
                 className="native-card-subtle flex-between"
-                style={{ padding: "3px 8px", gap: "8px", border: "1px solid var(--primary-color)" }}>
+                style={{ padding: "3px 8px", gap: "8px", border: "1px solid var(--primary-color)" }}
+              >
                 <span style={{ fontWeight: 600, color: "var(--text-main)" }}>
                   💼 {p.name} ({p.cookies.length} 条)
                 </span>
@@ -331,13 +388,15 @@ export const CookiesPage: React.FC = () => {
                   <button
                     className="native-btn native-btn-sm"
                     style={{ padding: "1px 5px", fontSize: "10px" }}
-                    onClick={() => handleApplyProfile(p)}>
+                    onClick={() => handleApplyProfile(p)}
+                  >
                     ⚡ 切换到此账号环境
                   </button>
                   <button
                     className="native-btn native-btn-sm"
                     style={{ backgroundColor: "#ef4444", padding: "1px 4px", fontSize: "10px" }}
-                    onClick={() => handleDeleteProfile(p.id)}>
+                    onClick={() => handleDeleteProfile(p.id)}
+                  >
                     🗑️
                   </button>
                 </div>
@@ -358,29 +417,45 @@ export const CookiesPage: React.FC = () => {
           onChange={(e) => setSearch(e.target.value)}
         />
         <div style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
-          共有 <strong style={{ color: "var(--primary-color)" }}>{filteredCookies.length}</strong> 条 Cookie ({domainGroups.length} 个域名)
+          共有 <strong style={{ color: "var(--primary-color)" }}>{filteredCookies.length}</strong>{" "}
+          条 Cookie ({domainGroups.length} 个域名)
         </div>
       </div>
 
       {/* 按域名展开的 Cookie 树形列表 */}
-      <div style={{ overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "10px" }}>
+      <div
+        style={{
+          overflowY: "auto",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: "10px",
+        }}
+      >
         {domainGroups.map(([domain, cookies]) => (
           <div
             key={domain}
             className="native-card"
-            style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div className="flex-between" style={{ borderBottom: "1px dashed var(--border-color)", paddingBottom: "4px" }}>
+            style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: "6px" }}
+          >
+            <div
+              className="flex-between"
+              style={{ borderBottom: "1px dashed var(--border-color)", paddingBottom: "4px" }}
+            >
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <span className="native-badge native-badge-blue" style={{ fontSize: "11px" }}>
                   🌐 {domain}
                 </span>
-                <span style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>({cookies.length} 个键值对)</span>
+                <span style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
+                  ({cookies.length} 个键值对)
+                </span>
               </div>
               <div style={{ display: "flex", gap: "6px" }}>
                 <button
                   className="native-btn native-btn-sm native-btn-subtle"
                   style={{ fontSize: "10px" }}
-                  onClick={() => handleCopyDomainCookieHeader(cookies)}>
+                  onClick={() => handleCopyDomainCookieHeader(cookies)}
+                >
                   📋 复制 Header 字符串
                 </button>
               </div>
@@ -395,33 +470,78 @@ export const CookiesPage: React.FC = () => {
                   <div
                     key={cKey}
                     className="native-card-subtle flex-between"
-                    style={{ padding: "4px 8px", fontSize: "11px", flexWrap: "wrap", gap: "6px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: "200px" }}>
-                      <span style={{ fontWeight: 600, color: "var(--primary-color)" }}>{c.name}</span>
-                      {c.secure && <span className="native-badge native-badge-green" style={{ fontSize: "9px" }}>🔒 HTTPS</span>}
-                      {c.httpOnly && <span className="native-badge native-badge-purple" style={{ fontSize: "9px" }}>🛡️ HttpOnly</span>}
+                    style={{ padding: "4px 8px", fontSize: "11px", flexWrap: "wrap", gap: "6px" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        minWidth: "200px",
+                      }}
+                    >
+                      <span style={{ fontWeight: 600, color: "var(--primary-color)" }}>
+                        {c.name}
+                      </span>
+                      {c.secure && (
+                        <span
+                          className="native-badge native-badge-green"
+                          style={{ fontSize: "9px" }}
+                        >
+                          🔒 HTTPS
+                        </span>
+                      )}
+                      {c.httpOnly && (
+                        <span
+                          className="native-badge native-badge-purple"
+                          style={{ fontSize: "9px" }}
+                        >
+                          🛡️ HttpOnly
+                        </span>
+                      )}
                     </div>
 
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flex: 1, overflow: "hidden" }}>
-                      <span style={{ fontFamily: "monospace", fontSize: "10px", color: "var(--text-main)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        flex: 1,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: "monospace",
+                          fontSize: "10px",
+                          color: "var(--text-main)",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
                         {isMasked ? "••••••••••••••••" : c.value}
                       </span>
                       <button
                         className="native-btn native-btn-sm native-btn-subtle"
                         style={{ padding: "1px 4px", fontSize: "10px" }}
-                        onClick={() => toggleMaskValue(cKey)}>
+                        onClick={() => toggleMaskValue(cKey)}
+                      >
                         {isMasked ? "👁️ 显示" : "🙈 遮罩"}
                       </button>
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                       <span style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
-                        {c.expirationDate ? `到期: ${new Date(c.expirationDate * 1000).toLocaleDateString()}` : "会话级 (Session)"}
+                        {c.expirationDate
+                          ? `到期: ${new Date(c.expirationDate * 1000).toLocaleDateString()}`
+                          : "会话级 (Session)"}
                       </span>
                       <button
                         className="native-btn native-btn-sm"
                         style={{ backgroundColor: "#ef4444", padding: "1px 4px", fontSize: "10px" }}
-                        onClick={() => handleDeleteCookie(c.domain, c.name, c.path)}>
+                        onClick={() => handleDeleteCookie(c.domain, c.name, c.path)}
+                      >
                         🗑️
                       </button>
                     </div>

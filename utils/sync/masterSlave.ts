@@ -4,12 +4,13 @@
  */
 
 import {
-  type DevicePermissionRule,
   getMasterDeviceState,
   setMasterDeviceState,
+  type DevicePermissionRule,
   type MasterDeviceState,
 } from "~storage/masterDevice";
 import { getSyncSettings } from "~storage/syncSettings";
+
 import type { CloudEntry } from "./provider";
 
 export interface CloudMasterLock {
@@ -22,11 +23,10 @@ export interface CloudMasterLock {
 }
 
 /** 在主设备推送时生成并附带主设备控制锁及全量从设备授权规则表 Payload */
-export async function attachMasterLockToPushData<T extends Record<string, any>>(data: T): Promise<T> {
-  const [masterState, syncSet] = await Promise.all([
-    getMasterDeviceState(),
-    getSyncSettings(),
-  ]);
+export async function attachMasterLockToPushData<T extends Record<string, any>>(
+  data: T,
+): Promise<T> {
+  const [masterState, syncSet] = await Promise.all([getMasterDeviceState(), getSyncSettings()]);
 
   if (masterState.isMasterDevice && !masterState.isForcedAuxiliary) {
     const lock: CloudMasterLock = {

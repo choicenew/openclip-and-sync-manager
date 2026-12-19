@@ -19,10 +19,7 @@ export const handleUpdateTotalItemsBadgeRequest = async (totalLocalEntries: numb
     return;
   }
 
-  const [refreshToken, user] = await Promise.all([
-    getRefreshToken(),
-    db.getAuth(),
-  ]);
+  const [refreshToken, user] = await Promise.all([getRefreshToken(), db.getAuth()]);
 
   if (refreshToken === null || user === null || db._reactor.status === "closed") {
     await setActionBadgeText(totalLocalEntries);

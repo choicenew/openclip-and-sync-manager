@@ -24,7 +24,8 @@ export const TagBadge: React.FC<Props> = ({ tag }) => {
         outline: isOver ? "2px dashed #6366f1" : "none",
         transition: "all 0.15s ease",
       }}
-      title="将卡片拖拽放置在此处可直接打上该标签">
+      title="将卡片拖拽放置在此处可直接打上该标签"
+    >
       <span
         style={{
           width: "6px",

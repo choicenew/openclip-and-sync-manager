@@ -15,7 +15,9 @@ export async function triggerClipboardAutomation(content: string): Promise<void>
       try {
         const regex = new RegExp(rule.pattern, "i");
         if (regex.test(content)) {
-          console.log(`[Automation] Rule matched: "${rule.name}", sending Webhook to: ${rule.webhookUrl}`);
+          console.log(
+            `[Automation] Rule matched: "${rule.name}", sending Webhook to: ${rule.webhookUrl}`,
+          );
           executeWebhook(rule, content);
         }
       } catch (err) {

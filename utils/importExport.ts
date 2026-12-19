@@ -2,12 +2,22 @@ import { createHash } from "crypto";
 import { z } from "zod";
 
 import { _setEntryIdToTags, getEntryIdToTags } from "~storage/entryIdToTags";
-import { _setFavoriteEntryIds, addFavoriteEntryIds, getFavoriteEntryIds } from "~storage/favoriteEntryIds";
+import {
+  _setFavoriteEntryIds,
+  addFavoriteEntryIds,
+  getFavoriteEntryIds,
+} from "~storage/favoriteEntryIds";
 import { _setPinnedEntryIds, getPinnedEntryIds } from "~storage/pinnedEntryIds";
 import { getSettings, setSettings } from "~storage/settings";
+import {
+  getSyncedSessions,
+  setSyncedSessions as saveSyncedSessions,
+} from "~storage/syncedSessions";
 import { getSyncSettings, setSyncSettings } from "~storage/syncSettings";
 import type { Entry } from "~types/entry";
 import { ClipboardHistoryIOExport, ClipboardHistoryProExport } from "~types/importExport";
+import { importCookies } from "~utils/sync/handlers/cookies";
+import type { SyncSession, SyncTab } from "~utils/sync/handlers/sessions";
 
 import { _setEntries, getEntries } from "./storage";
 
@@ -75,10 +85,6 @@ export const getClipboardHistoryIOExport = async (): Promise<ClipboardHistoryIOE
     isFavorite: favoriteEntryIdSet.has(entry.id) || undefined,
   }));
 };
-
-import { getSyncedSessions, setSyncedSessions as saveSyncedSessions } from "~storage/syncedSessions";
-import { importCookies } from "~utils/sync/handlers/cookies";
-import type { SyncSession, SyncTab } from "~utils/sync/handlers/sessions";
 
 export const importFile = async (file: File) => {
   const text = await file.text();
@@ -156,7 +162,8 @@ export const importTSMBackup = async (data: any[]): Promise<number> => {
         id: `tsm_import_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         deviceId: "TSM Import",
         deviceName: "Tab Session Manager 导入",
-        savedAt: typeof s.date === "number" ? new Date(s.date).toISOString() : new Date().toISOString(),
+        savedAt:
+          typeof s.date === "number" ? new Date(s.date).toISOString() : new Date().toISOString(),
         label: s.name || `TSM 导入会话 (${tabs.length} 标签页)`,
         windowsNumber: windowKeys.length || 1,
         tabsCount: tabs.length,
@@ -202,7 +209,10 @@ export const importSessionBuddyBackup = async (data: any[]): Promise<number> => 
         id: `sb_import_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         deviceId: "Session Buddy Import",
         deviceName: "Session Buddy 导入",
-        savedAt: typeof s.created === "number" ? new Date(s.created).toISOString() : new Date().toISOString(),
+        savedAt:
+          typeof s.created === "number"
+            ? new Date(s.created).toISOString()
+            : new Date().toISOString(),
         label: s.title || `Session Buddy 导入 (${tabs.length} 标签页)`,
         windowsNumber: s.windows.length || 1,
         tabsCount: tabs.length,

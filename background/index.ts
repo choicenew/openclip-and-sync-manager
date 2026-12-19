@@ -10,15 +10,15 @@ import {
 import { getEntryCommands } from "~storage/entryCommands";
 import { getRefreshToken } from "~storage/refreshToken";
 import { getSettings } from "~storage/settings";
+import { autoSaveSessionSnapshot } from "~storage/syncedSessions";
 import { getSyncSettings } from "~storage/syncSettings";
 import { DisplayMode } from "~types/displayMode";
 import { setActionIconAndBadgeBackgroundColor } from "~utils/actionBadge";
 import { watchClipboard, watchCloudEntries } from "~utils/background";
 import db from "~utils/db/core";
-import { autoSaveSessionSnapshot } from "~storage/syncedSessions";
-import { runFullSync } from "~utils/sync/engine";
 import { simplePathBasename } from "~utils/simplePath";
 import { getEntries } from "~utils/storage";
+import { runFullSync } from "~utils/sync/engine";
 
 import { handleUpdateContextMenusRequest } from "./messages/updateContextMenus";
 import { handleUpdateDisplayModeRequest } from "./messages/updateDisplayMode";
@@ -36,7 +36,17 @@ const syncLiveTabGroupsToStorage = async () => {
       } catch {}
     }
 
-    const groupMap = new Map<number, { id: number; title: string; color: string; collapsed: boolean; sourceLabel: string; tabs: any[] }>();
+    const groupMap = new Map<
+      number,
+      {
+        id: number;
+        title: string;
+        color: string;
+        collapsed: boolean;
+        sourceLabel: string;
+        tabs: any[];
+      }
+    >();
 
     for (const g of activeGroups) {
       if (g.id !== undefined && g.id !== -1) {
@@ -103,7 +113,11 @@ const syncLiveTabGroupsToStorage = async () => {
         for (const sg of existingSaved) {
           if (!sg || !sg.title) continue;
           const urls = Array.isArray(sg.tabs)
-            ? sg.tabs.map((t: any) => t.url || "").filter(Boolean).sort().join("|")
+            ? sg.tabs
+                .map((t: any) => t.url || "")
+                .filter(Boolean)
+                .sort()
+                .join("|")
             : "";
           const fp = `${sg.title.trim().toLowerCase()}|${urls}`;
           fpMap.set(fp, sg);
@@ -112,7 +126,11 @@ const syncLiveTabGroupsToStorage = async () => {
         // 增量合并当前活跃标签组，完全重复的自动合并更新，新的自动持久化保存
         for (const lg of liveGroupsArray) {
           if (!lg.tabs || lg.tabs.length === 0) continue;
-          const urls = lg.tabs.map((t: any) => t.url || "").filter(Boolean).sort().join("|");
+          const urls = lg.tabs
+            .map((t: any) => t.url || "")
+            .filter(Boolean)
+            .sort()
+            .join("|");
           const fp = `${lg.title.trim().toLowerCase()}|${urls}`;
 
           const existing = fpMap.get(fp);
@@ -306,7 +324,9 @@ if (typeof chrome !== "undefined" && chrome.alarms) {
     if (alarm.name === "auto_save_session_alarm") {
       const settings = await getSettings();
       if (settings.sessionAutoSaveIntervalMinutes > 0) {
-        await autoSaveSessionSnapshot(`定时备份 (${settings.sessionAutoSaveIntervalMinutes}m)`).catch(() => {});
+        await autoSaveSessionSnapshot(
+          `定时备份 (${settings.sessionAutoSaveIntervalMinutes}m)`,
+        ).catch(() => {});
       }
     } else if (alarm.name === "auto_cloud_sync_alarm") {
       runFullSync().catch(() => {});

@@ -13,20 +13,20 @@ import { getMasterDeviceState, type MasterDeviceState } from "~storage/masterDev
 import { Tab } from "~types/tab";
 import { VERSION } from "~utils/version";
 
-import { ShortcutBadge } from "./components/ShortcutBadge";
 import { OmniboxSearchModal } from "./components/OmniboxSearchModal";
+import { ShortcutBadge } from "./components/ShortcutBadge";
 import { useApp } from "./hooks/useApp";
 import { SEARCH_INPUT_ID } from "./hooks/useEntryListNavigation";
 import { AllPage } from "./pages/AllPage";
 import { BookmarksPage } from "./pages/BookmarksPage";
 import { CloudPage } from "./pages/CloudPage";
+import { CookiesPage } from "./pages/CookiesPage";
 import { DevicesPage } from "./pages/DevicesPage";
 import { ExtensionsPage } from "./pages/ExtensionsPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { SessionsPage } from "./pages/SessionsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TabGroupsPage } from "./pages/TabGroupsPage";
-import { CookiesPage } from "./pages/CookiesPage";
 import {
   clipboardMonitorIsEnabledAtom,
   commandsAtom,
@@ -102,7 +102,8 @@ export const App: React.FC = () => {
         backgroundColor: "var(--bg-main)",
         color: "var(--text-main)",
         fontFamily: "system-ui, -apple-system, sans-serif",
-      }}>
+      }}
+    >
       {/* 顶部页眉 Header Bar */}
       <div className="flex-between">
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -124,28 +125,32 @@ export const App: React.FC = () => {
             title="独立极速搜索弹框 (Esc 或点击关闭按钮可独立退出)"
             className="native-btn native-btn-sm"
             style={{ backgroundColor: "rgba(99, 102, 241, 0.15)", color: "#6366f1" }}
-            onClick={() => setIsOmniboxOpen(true)}>
+            onClick={() => setIsOmniboxOpen(true)}
+          >
             🔍 极速搜索
           </button>
 
           <button
             title="快捷打开系统与同步设置"
             className="native-btn native-btn-sm"
-            onClick={() => setTab(Tab.Enum.Settings)}>
+            onClick={() => setTab(Tab.Enum.Settings)}
+          >
             ⚙️ 设置
           </button>
 
           <button
             title="赞助支持项目 (Ko-fi)"
             className="native-btn native-btn-sm native-btn-subtle"
-            onClick={() => window.open("https://ko-fi.com/cue322631", "_blank")}>
+            onClick={() => window.open("https://ko-fi.com/cue322631", "_blank")}
+          >
             ❤️ 赞助
           </button>
 
           <button
             title="GitHub 官方开源仓库"
             className="native-btn native-btn-sm native-btn-subtle"
-            onClick={() => window.open("https://github.com/choicenew/openclip", "_blank")}>
+            onClick={() => window.open("https://github.com/choicenew/openclip", "_blank")}
+          >
             ⭐ GitHub
           </button>
 
@@ -174,7 +179,8 @@ export const App: React.FC = () => {
                   await setFloatingWindowId(newWindow.id);
                 }
                 window.close();
-              }}>
+              }}
+            >
               🔲 悬浮窗
             </button>
           )}
@@ -205,11 +211,27 @@ export const App: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             autoFocus
           />
-          <span style={{ position: "absolute", left: "6px", top: "50%", transform: "translateY(-50%)", fontSize: "11px", color: "var(--text-dimmed)" }}>
+          <span
+            style={{
+              position: "absolute",
+              left: "6px",
+              top: "50%",
+              transform: "translateY(-50%)",
+              fontSize: "11px",
+              color: "var(--text-dimmed)",
+            }}
+          >
             🔍
           </span>
           {search.length === 0 && extensionActivationShortcut && (
-            <div style={{ position: "absolute", right: "6px", top: "50%", transform: "translateY(-50%)" }}>
+            <div
+              style={{
+                position: "absolute",
+                right: "6px",
+                top: "50%",
+                transform: "translateY(-50%)",
+              }}
+            >
               <ShortcutBadge shortcut={extensionActivationShortcut} />
             </div>
           )}
@@ -226,7 +248,8 @@ export const App: React.FC = () => {
             gap: "2px",
             flex: 1,
             justifyContent: "space-between",
-          }}>
+          }}
+        >
           {tabsList.map((item) => {
             const isActive = tab === item.value;
             return (
@@ -242,7 +265,8 @@ export const App: React.FC = () => {
                   fontWeight: isActive ? 600 : 400,
                   whiteSpace: "nowrap",
                 }}
-                onClick={() => setTab(Tab.parse(item.value))}>
+                onClick={() => setTab(Tab.parse(item.value))}
+              >
                 <span>{item.icon}</span>
                 <span>{item.label}</span>
               </button>

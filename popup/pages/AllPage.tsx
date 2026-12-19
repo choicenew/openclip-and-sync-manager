@@ -22,7 +22,7 @@ export const AllPage: React.FC = () => {
 
   // 自然顺序：新复制内容自然置顶；随时按住 ⠿ 拖拽手动调整位置，调整结果直接保存并保留
   const displayEntries = React.useMemo(() => {
-    let list = [...entries];
+    const list = [...entries];
 
     if (settings.sortOrder === "asc") {
       list.sort((a, b) => {
@@ -41,10 +41,7 @@ export const AllPage: React.FC = () => {
     <EntryList
       noEntriesOverlay={
         search.length === 0 ? (
-          <NoEntriesOverlay
-            title="剪贴板历史为空"
-            subtitle="在任何地方复制文本即可同步至此"
-          />
+          <NoEntriesOverlay title="剪贴板历史为空" subtitle="在任何地方复制文本即可同步至此" />
         ) : (
           <NoEntriesOverlay title={`未找到包含 "${search}" 的记录`} />
         )

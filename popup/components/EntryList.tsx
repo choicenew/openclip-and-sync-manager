@@ -11,10 +11,10 @@ import {
   settingsAtom,
 } from "~popup/states/atoms";
 import { handleMutation } from "~popup/utils/mutation";
+import { addTagToEntry } from "~storage/entryIdToTags";
 import { addFavoriteEntryIds, deleteFavoriteEntryIds } from "~storage/favoriteEntryIds";
 import { addPinnedEntryIds, deletePinnedEntryIds } from "~storage/pinnedEntryIds";
 import { setSettings } from "~storage/settings";
-import { addTagToEntry } from "~storage/entryIdToTags";
 import type { Entry } from "~types/entry";
 import { _setEntries, deleteEntries } from "~utils/storage";
 
@@ -79,7 +79,10 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
   const { listRef, selectedEntryIndex } = useEntryListNavigation(safeEntries);
 
   const selectedEntryIds = useSet<string>();
-  const entryIdsStringified = useMemo(() => JSON.stringify(safeEntries.map(({ id }) => id)), [safeEntries]);
+  const entryIdsStringified = useMemo(
+    () => JSON.stringify(safeEntries.map(({ id }) => id)),
+    [safeEntries],
+  );
 
   // 原生 ElementFromPoint 坐标推演拖拽状态
   const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
@@ -165,11 +168,7 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
 
   const handleToggleSortOrder = async () => {
     const nextOrder =
-      settings.sortOrder === "desc"
-        ? "asc"
-        : settings.sortOrder === "asc"
-        ? "custom"
-        : "desc";
+      settings.sortOrder === "desc" ? "asc" : settings.sortOrder === "asc" ? "custom" : "desc";
     const updated = { ...settings, sortOrder: nextOrder };
     setSettingsState(updated);
     await setSettings(updated);
@@ -184,7 +183,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
         flexDirection: "column",
         padding: 0,
         overflow: "hidden",
-      }}>
+      }}
+    >
       {/* 顶部工具栏 Toolbar */}
       <div
         className="flex-between"
@@ -193,7 +193,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
           padding: "0 10px",
           borderBottom: "1px solid var(--border-color)",
           backgroundColor: "rgba(0, 0, 0, 0.02)",
-        }}>
+        }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <div
             style={{
@@ -210,7 +211,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
               } else {
                 selectedEntryIds.clear();
               }
-            }}>
+            }}
+          >
             <input
               type="checkbox"
               checked={selectedEntryIds.size > 0 && selectedEntryIds.size === safeEntries.length}
@@ -228,7 +230,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
             className="native-btn native-btn-sm native-btn-subtle"
             disabled={selectedEntryIds.size === 0}
             title="一键批量复制所选条目的文本内容"
-            onClick={handleBatchCopy}>
+            onClick={handleBatchCopy}
+          >
             📋 批量复制
           </button>
 
@@ -242,7 +245,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
               )
                 ? deletePinnedEntryIds(Array.from(selectedEntryIds))
                 : addPinnedEntryIds(Array.from(selectedEntryIds)),
-            )}>
+            )}
+          >
             📌 固定
           </button>
 
@@ -256,7 +260,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
               )
                 ? deleteFavoriteEntryIds(Array.from(selectedEntryIds))
                 : addFavoriteEntryIds(Array.from(selectedEntryIds)),
-            )}>
+            )}
+          >
             ⭐ 收藏
           </button>
 
@@ -265,7 +270,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
             style={{ backgroundColor: "#ef4444" }}
             disabled={selectedEntryIds.size === 0}
             title="批量彻底删除"
-            onClick={handleBatchDelete}>
+            onClick={handleBatchDelete}
+          >
             🗑️ 删除
           </button>
 
@@ -273,12 +279,13 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             title="点击一键切换：最新在前(降序) / 最旧在前(升序) / 手动固定序(拖拽自定义)"
-            onClick={handleToggleSortOrder}>
+            onClick={handleToggleSortOrder}
+          >
             {settings.sortOrder === "asc"
               ? "⇅ 最旧在前(升序)"
               : settings.sortOrder === "custom"
-              ? "🖐️ 手动固定序"
-              : "⇅ 最新在前(降序)"}
+                ? "🖐️ 手动固定序"
+                : "⇅ 最新在前(降序)"}
           </button>
         </div>
 
@@ -317,7 +324,8 @@ export const EntryList: React.FC<Props> = ({ entries = [], noEntriesOverlay }) =
             borderTop: "1px solid var(--border-color)",
             backgroundColor: "rgba(0, 0, 0, 0.02)",
             fontSize: "11px",
-          }}>
+          }}
+        >
           {safeEntries.length > 0 && (
             <div style={{ display: "flex", gap: "10px" }}>
               <KeyboardHint keys={["↑", "↓"]} label="选择" />

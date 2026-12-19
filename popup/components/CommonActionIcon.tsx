@@ -26,7 +26,8 @@ export const CommonActionIcon = forwardRef<HTMLButtonElement, PropsWithChildren<
           e.stopPropagation();
           if (isDisabled || onClick === undefined) return;
           onClick();
-        }}>
+        }}
+      >
         {children}
       </button>
     );

@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
+
 import { getDiscoveredDevices } from "~storage/discoveredDevices";
 import { getSyncSettings, setSyncSettings } from "~storage/syncSettings";
-import { deleteHistoryUrl, exportHistory, type SyncHistoryItem } from "~utils/sync/handlers/history";
+import {
+  deleteHistoryUrl,
+  exportHistory,
+  type SyncHistoryItem,
+} from "~utils/sync/handlers/history";
 import type { DeviceInfo } from "~utils/sync/provider";
 
 const formatDateStr = (timestamp: number): string => {
@@ -20,7 +25,9 @@ const formatTimeStr = (timestamp: number): string => {
 };
 
 export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) => {
-  const [historyItems, setHistoryItems] = useState<(SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] })[]>([]);
+  const [historyItems, setHistoryItems] = useState<
+    (SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] })[]
+  >([]);
   const [discoveredDevices, setDiscoveredDevices] = useState<DeviceInfo[]>([]);
   const [selectedDeviceFilter, setSelectedDeviceFilter] = useState<string>("all");
   const [selectedDateFilter, setSelectedDateFilter] = useState<string>(""); // "" 表示全量日历，格式为 YYYY-MM-DD
@@ -77,7 +84,10 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
     };
 
     // 合并本地与云端已存的全量历史记录
-    const map = new Map<string, SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] }>();
+    const map = new Map<
+      string,
+      SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] }
+    >();
     for (const item of syncedCloudHistory) {
       if (item && item.url) map.set(item.url, { ...item, deviceIds: getDevIds(item) });
     }
@@ -233,10 +243,13 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
   // 1. 过滤：搜索词、设备过滤器与日期过滤器
   const query = (searchQuery || filterText).toLowerCase().trim();
   const rawFiltered = historyItems.filter((item) => {
-    const matchesSearch = item.url.toLowerCase().includes(query) || (item.title && item.title.toLowerCase().includes(query));
-    const devs = Array.isArray((item as any).deviceIds) && (item as any).deviceIds.length > 0
-      ? (item as any).deviceIds
-      : [item.deviceId || "local"];
+    const matchesSearch =
+      item.url.toLowerCase().includes(query) ||
+      (item.title && item.title.toLowerCase().includes(query));
+    const devs =
+      Array.isArray((item as any).deviceIds) && (item as any).deviceIds.length > 0
+        ? (item as any).deviceIds
+        : [item.deviceId || "local"];
     const matchesDevice = selectedDeviceFilter === "all" || devs.includes(selectedDeviceFilter);
     const itemDate = formatDateStr(item.lastVisitTime);
     const matchesDate = !selectedDateFilter || itemDate === selectedDateFilter;
@@ -245,11 +258,15 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
   });
 
   // 2. 日内/视阈内按 URL 归一化去重合并（相同 URL 仅展示一条卡片，并智能聚合 visitCount 访问频次）
-  const deduplicatedMap = new Map<string, SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] }>();
+  const deduplicatedMap = new Map<
+    string,
+    SyncHistoryItem & { deviceId?: string; deviceName?: string; deviceIds?: string[] }
+  >();
   for (const item of rawFiltered) {
     const key = item.url;
     const existing = deduplicatedMap.get(key);
-    const getDevs = (i: any) => (Array.isArray(i.deviceIds) && i.deviceIds.length > 0 ? i.deviceIds : [i.deviceId || "local"]);
+    const getDevs = (i: any) =>
+      Array.isArray(i.deviceIds) && i.deviceIds.length > 0 ? i.deviceIds : [i.deviceId || "local"];
     const currentDevs = getDevs(item);
 
     if (existing) {
@@ -274,20 +291,59 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
   const yesterdayStr = formatDateStr(Date.now() - 24 * 60 * 60 * 1000);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", height: "100%", overflowY: "auto" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px",
+        padding: "12px",
+        height: "100%",
+        overflowY: "auto",
+      }}
+    >
       {toastMsg && (
-        <div className="native-card" style={{ backgroundColor: "var(--primary-color)", color: "#fff", padding: "6px 12px", fontSize: "11px" }}>
+        <div
+          className="native-card"
+          style={{
+            backgroundColor: "var(--primary-color)",
+            color: "#fff",
+            padding: "6px 12px",
+            fontSize: "11px",
+          }}
+        >
           🔔 {toastMsg}
         </div>
       )}
 
       {/* 防污染写回设置控制卡片 */}
-      <div className="native-card" style={{ padding: "8px 12px", backgroundColor: importToBrowserHistory ? "rgba(239, 68, 68, 0.05)" : "rgba(16, 185, 129, 0.05)", borderColor: importToBrowserHistory ? "#ef4444" : "#10b981" }}>
-        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", fontSize: "11px", fontWeight: 600 }}>
+      <div
+        className="native-card"
+        style={{
+          padding: "8px 12px",
+          backgroundColor: importToBrowserHistory
+            ? "rgba(239, 68, 68, 0.05)"
+            : "rgba(16, 185, 129, 0.05)",
+          borderColor: importToBrowserHistory ? "#ef4444" : "#10b981",
+        }}
+      >
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            cursor: "pointer",
+            fontSize: "11px",
+            fontWeight: 600,
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <span>🛡️ 写入 Chrome 浏览器原生历史 (防污染开关):</span>
-            <span style={{ color: importToBrowserHistory ? "#ef4444" : "#10b981", fontSize: "10px" }}>
-              {importToBrowserHistory ? "⚠️ 已开启 (同步数据将打上当天时间填入 Chrome 历史)" : "🟢 已关闭 (推荐：仅扩展私有存储，绝对防污染)"}
+            <span
+              style={{ color: importToBrowserHistory ? "#ef4444" : "#10b981", fontSize: "10px" }}
+            >
+              {importToBrowserHistory
+                ? "⚠️ 已开启 (同步数据将打上当天时间填入 Chrome 历史)"
+                : "🟢 已关闭 (推荐：仅扩展私有存储，绝对防污染)"}
             </span>
           </div>
           <input
@@ -300,35 +356,58 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
       </div>
 
       {/* 📅 独立日历时间线过滤器 */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "8px 10px" }}>
+      <div
+        className="native-card"
+        style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "8px 10px" }}
+      >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <span style={{ fontWeight: 600, fontSize: "11px", display: "flex", alignItems: "center", gap: "4px" }}>
+          <span
+            style={{
+              fontWeight: 600,
+              fontSize: "11px",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+            }}
+          >
             📅 历史日历时间线视图:
           </span>
           {selectedDateFilter && (
             <button
               className="native-btn native-btn-sm native-btn-subtle"
               onClick={() => setSelectedDateFilter("")}
-              style={{ fontSize: "10px", padding: "2px 6px" }}>
+              style={{ fontSize: "10px", padding: "2px 6px" }}
+            >
               ✖ 清除日期限制 (查看全量)
             </button>
           )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "11px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            flexWrap: "wrap",
+            fontSize: "11px",
+          }}
+        >
           <button
             className={`native-btn native-btn-sm ${!selectedDateFilter ? "" : "native-btn-subtle"}`}
-            onClick={() => setSelectedDateFilter("")}>
+            onClick={() => setSelectedDateFilter("")}
+          >
             🌐 全部历史
           </button>
           <button
             className={`native-btn native-btn-sm ${selectedDateFilter === todayStr ? "" : "native-btn-subtle"}`}
-            onClick={() => setSelectedDateFilter(todayStr)}>
+            onClick={() => setSelectedDateFilter(todayStr)}
+          >
             📌 今天 ({todayStr})
           </button>
           <button
             className={`native-btn native-btn-sm ${selectedDateFilter === yesterdayStr ? "" : "native-btn-subtle"}`}
-            onClick={() => setSelectedDateFilter(yesterdayStr)}>
+            onClick={() => setSelectedDateFilter(yesterdayStr)}
+          >
             ⏮️ 昨天 ({yesterdayStr})
           </button>
 
@@ -346,13 +425,19 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
       </div>
 
       {/* 控流面板 B: 【数据视角】浏览历史 (History) 允许同步走哪些云节点 */}
-      <div className="native-card" style={{ borderColor: "var(--primary-color)", backgroundColor: "rgba(79, 70, 229, 0.02)" }}>
+      <div
+        className="native-card"
+        style={{ borderColor: "var(--primary-color)", backgroundColor: "rgba(79, 70, 229, 0.02)" }}
+      >
         <div style={{ fontWeight: 600, fontSize: "12px", marginBottom: "4px" }}>
           📡 【数据选途径】浏览历史 (History) 允许同步到的云端 Backend 节点：
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", fontSize: "11px" }}>
           {Object.entries(allowedProviders).map(([providerKey, allowed]) => (
-            <label key={providerKey} style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}>
+            <label
+              key={providerKey}
+              style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}
+            >
               <input
                 type="checkbox"
                 checked={allowed}
@@ -378,7 +463,8 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
           <select
             className="native-select"
             value={selectedDeviceFilter}
-            onChange={(e) => setSelectedDeviceFilter(e.target.value)}>
+            onChange={(e) => setSelectedDeviceFilter(e.target.value)}
+          >
             <option value="all">🌐 全量设备历史</option>
             {discoveredDevices.map((d) => (
               <option key={d.deviceId} value={d.deviceId}>
@@ -395,12 +481,25 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
       {/* 批量操作工具栏 */}
       <div className="native-card flex-between" style={{ padding: "6px 10px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer", fontSize: "11px" }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
+              cursor: "pointer",
+              fontSize: "11px",
+            }}
+          >
             <input
               type="checkbox"
               checked={filtered.length > 0 && selectedUrls.size === filtered.length}
               onChange={toggleSelectAll}
-              style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+              style={{
+                width: "16px",
+                height: "16px",
+                cursor: "pointer",
+                accentColor: "var(--primary-color)",
+              }}
             />
             <span>全选</span>
           </label>
@@ -408,26 +507,30 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             disabled={selectedUrls.size === 0}
-            onClick={handleBatchCopyUrls}>
+            onClick={handleBatchCopyUrls}
+          >
             📋 批量复制 URL
           </button>
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             disabled={selectedUrls.size === 0}
-            onClick={handleBatchCopyTitleAndUrls}>
+            onClick={handleBatchCopyTitleAndUrls}
+          >
             📄 复制标题+链接
           </button>
           <button
             className="native-btn native-btn-sm native-btn-subtle"
             disabled={selectedUrls.size === 0}
-            onClick={handleBatchOpen}>
+            onClick={handleBatchOpen}
+          >
             🔗 批量打开 ({selectedUrls.size})
           </button>
           <button
             className="native-btn native-btn-sm"
             style={{ backgroundColor: "#ef4444" }}
             disabled={selectedUrls.size === 0}
-            onClick={handleBatchDelete}>
+            onClick={handleBatchDelete}
+          >
             🗑️ 批量删除
           </button>
         </div>
@@ -437,10 +540,23 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
       </div>
 
       {/* 历史卡片列表 (按 URL 归一化去重 & 标亮频次) */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1, overflowY: "auto" }}>
+      <div
+        style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1, overflowY: "auto" }}
+      >
         {filtered.length === 0 ? (
-          <div style={{ textAlign: "center", color: "var(--text-dimmed)", padding: "30px", fontSize: "12px" }}>
-            {loading ? "正在获取浏览历史记录..." : selectedDateFilter ? `在 ${selectedDateFilter} 无相关浏览记录` : "无相关浏览历史记录"}
+          <div
+            style={{
+              textAlign: "center",
+              color: "var(--text-dimmed)",
+              padding: "30px",
+              fontSize: "12px",
+            }}
+          >
+            {loading
+              ? "正在获取浏览历史记录..."
+              : selectedDateFilter
+                ? `在 ${selectedDateFilter} 无相关浏览记录`
+                : "无相关浏览历史记录"}
           </div>
         ) : (
           filtered.map((item, idx) => {
@@ -449,33 +565,96 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
             const timeStr = formatTimeStr(item.lastVisitTime);
 
             return (
-              <div key={idx} className="native-card-subtle flex-between" style={{ padding: "6px 10px", backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1, overflow: "hidden" }}>
+              <div
+                key={idx}
+                className="native-card-subtle flex-between"
+                style={{
+                  padding: "6px 10px",
+                  backgroundColor: isSelected ? "rgba(79, 70, 229, 0.08)" : undefined,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    flex: 1,
+                    overflow: "hidden",
+                  }}
+                >
                   <div
-                    style={{ padding: "4px", cursor: "pointer", display: "flex", alignItems: "center" }}
+                    style={{
+                      padding: "4px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleSelectUrl(item.url);
-                    }}>
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onClick={(e) => e.stopPropagation()}
                       onChange={() => toggleSelectUrl(item.url)}
-                      style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--primary-color)" }}
+                      style={{
+                        width: "16px",
+                        height: "16px",
+                        cursor: "pointer",
+                        accentColor: "var(--primary-color)",
+                      }}
                     />
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden", flex: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px",
+                      overflow: "hidden",
+                      flex: 1,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <span>📜</span>
-                      <span style={{ fontWeight: 600, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <span
+                        style={{
+                          fontWeight: 600,
+                          fontSize: "12px",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {item.title || item.url}
                       </span>
-                      <span className="native-badge native-badge-orange">🔥 {item.visitCount} 次访问</span>
-                      <span className="native-badge native-badge-green">📅 {dateStr} {timeStr}</span>
-                      {item.deviceName && <span className="native-badge native-badge-blue">🏷️ {item.deviceName}</span>}
+                      <span className="native-badge native-badge-orange">
+                        🔥 {item.visitCount} 次访问
+                      </span>
+                      <span className="native-badge native-badge-green">
+                        📅 {dateStr} {timeStr}
+                      </span>
+                      {item.deviceName && (
+                        <span className="native-badge native-badge-blue">🏷️ {item.deviceName}</span>
+                      )}
                     </div>
-                    <div style={{ fontSize: "10px", color: "var(--text-dimmed)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div
+                      style={{
+                        fontSize: "10px",
+                        color: "var(--text-dimmed)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
                       {item.url}
                     </div>
                   </div>
@@ -484,7 +663,8 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
                 <div style={{ display: "flex", gap: "4px", marginLeft: "8px" }}>
                   <button
                     className="native-btn native-btn-sm native-btn-subtle"
-                    onClick={() => handleCopy(item.url)}>
+                    onClick={() => handleCopy(item.url)}
+                  >
                     📋 复制
                   </button>
                   <a
@@ -492,13 +672,15 @@ export const HistoryPage: React.FC<{ searchQuery: string }> = ({ searchQuery }) 
                     target="_blank"
                     rel="noreferrer"
                     className="native-btn native-btn-sm"
-                    style={{ textDecoration: "none" }}>
+                    style={{ textDecoration: "none" }}
+                  >
                     🔗 打开
                   </a>
                   <button
                     className="native-btn native-btn-sm"
                     style={{ backgroundColor: "#ef4444" }}
-                    onClick={() => handleDelete(item.url)}>
+                    onClick={() => handleDelete(item.url)}
+                  >
                     🗑️ 删除
                   </button>
                 </div>

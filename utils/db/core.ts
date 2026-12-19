@@ -4,13 +4,19 @@
  * 实现了本地数据与云端（WebDAV / Chrome Sync / OneDrive / Google Drive）的双向无感同步。
  */
 
-import { getDiscoveredDevices, registerCurrentDevice, setDiscoveredDevices } from "~storage/discoveredDevices";
+import {
+  getDiscoveredDevices,
+  registerCurrentDevice,
+  setDiscoveredDevices,
+} from "~storage/discoveredDevices";
 import { _setEntryIdToTags, getEntryIdToTags } from "~storage/entryIdToTags";
 import { _setFavoriteEntryIds, getFavoriteEntryIds } from "~storage/favoriteEntryIds";
 import { _setPinnedEntryIds, getPinnedEntryIds } from "~storage/pinnedEntryIds";
 import { getSettings } from "~storage/settings";
 import { getSyncSettings, setSyncStatus } from "~storage/syncSettings";
 import type { Entry } from "~types/entry";
+import { decryptE2EEText, encryptE2EEText } from "~utils/crypto/e2ee";
+import { _setEntries, getEntries } from "~utils/storage";
 import {
   extractDiscoveredDevices,
   getActiveProvider,
@@ -20,8 +26,6 @@ import {
   type CloudEntry,
   type DeviceInfo,
 } from "~utils/sync/provider";
-import { decryptE2EEText, encryptE2EEText } from "~utils/crypto/e2ee";
-import { _setEntries, getEntries } from "~utils/storage";
 
 export interface DbData {
   entries: CloudEntry[];
@@ -31,14 +35,15 @@ export interface DbData {
 }
 
 export const getLocalAsCloudData = async (): Promise<CloudData> => {
-  const [entries, entryIdToTags, favoriteIds, pinnedIds, settings, syncSettings] = await Promise.all([
-    getEntries(),
-    getEntryIdToTags(),
-    getFavoriteEntryIds(),
-    getPinnedEntryIds(),
-    getSettings(),
-    getSyncSettings(),
-  ]);
+  const [entries, entryIdToTags, favoriteIds, pinnedIds, settings, syncSettings] =
+    await Promise.all([
+      getEntries(),
+      getEntryIdToTags(),
+      getFavoriteEntryIds(),
+      getPinnedEntryIds(),
+      getSettings(),
+      getSyncSettings(),
+    ]);
   const favSet = new Set(favoriteIds);
   const pinSet = new Set(pinnedIds);
 
@@ -72,7 +77,10 @@ export const getLocalAsCloudData = async (): Promise<CloudData> => {
   }
 
   const registeredDevices = await registerCurrentDevice(syncSettings);
-  const allDevices = extractDiscoveredDevices({ entries: finalCloudEntries, settings: [] }, registeredDevices);
+  const allDevices = extractDiscoveredDevices(
+    { entries: finalCloudEntries, settings: [] },
+    registeredDevices,
+  );
 
   return {
     entries: finalCloudEntries,
@@ -82,7 +90,15 @@ export const getLocalAsCloudData = async (): Promise<CloudData> => {
 };
 
 export const saveCloudDataToLocal = async (cloudData: CloudData): Promise<void> => {
-  const [existingEntries, existingTags, existingFavs, existingPins, settings, syncSettings, localDevices] = await Promise.all([
+  const [
+    existingEntries,
+    existingTags,
+    existingFavs,
+    existingPins,
+    settings,
+    syncSettings,
+    localDevices,
+  ] = await Promise.all([
     getEntries(),
     getEntryIdToTags(),
     getFavoriteEntryIds(),
@@ -156,7 +172,10 @@ export const saveCloudDataToLocal = async (cloudData: CloudData): Promise<void> 
     deviceName: syncSettings.deviceName,
     lastActive: Date.now(),
   };
-  const finalDevices = extractDiscoveredDevices({ entries: [], settings: [], devices: [currentDev] }, allDiscoveredDevices);
+  const finalDevices = extractDiscoveredDevices(
+    { entries: [], settings: [], devices: [currentDev] },
+    allDiscoveredDevices,
+  );
 
   await Promise.all([
     _setEntries(Array.from(entryMap.values())),
@@ -283,7 +302,11 @@ const applyOp = (data: CloudData, op: TxOp): void => {
       if (idx >= 0) {
         data.entries[idx] = { ...data.entries[idx]!, ...(realOp.data as any) };
       } else {
-        data.entries.push({ id: realOp.id, emailContentHash: realOp.id, ...(realOp.data as any) } as any);
+        data.entries.push({
+          id: realOp.id,
+          emailContentHash: realOp.id,
+          ...(realOp.data as any),
+        } as any);
       }
     } else if (realOp.collection === "settings") {
       const idx = data.settings.findIndex((s) => s && s.id === realOp.id);
@@ -313,14 +336,14 @@ const db = {
     },
     {
       get(_t, collection: string) {
-        return new Proxy(
-          {} as { [id: string]: ReturnType<typeof makeTxEntry> },
-          {
-            get(_c, id: string) {
-              return makeTxEntry(collection, id);
-            },
+        return new Proxy({} as { [id: string]: ReturnType<typeof makeTxEntry> }, {
+          get(_c, id: string) {
+            return makeTxEntry(collection, id);
           },
-        ) as { [id: string]: ReturnType<typeof makeTxEntry> } & Record<string, ReturnType<typeof makeTxEntry>>;
+        }) as { [id: string]: ReturnType<typeof makeTxEntry> } & Record<
+          string,
+          ReturnType<typeof makeTxEntry>
+        >;
       },
     },
   ) as {

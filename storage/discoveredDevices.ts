@@ -1,5 +1,7 @@
 import { Storage } from "@plasmohq/storage";
+
 import type { DeviceInfo } from "~utils/sync/provider";
+
 import type { SyncSettings } from "./syncSettings";
 
 const storage = new Storage({ area: "local" });

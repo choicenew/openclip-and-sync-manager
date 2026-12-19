@@ -126,7 +126,9 @@ export const Settings = z
     syncDeviceFilter: z.string().default(defaultSettings.syncDeviceFilter),
     displayMode: DisplayMode.default(defaultSettings.displayMode),
     language: z.string().default(defaultSettings.language),
-    sessionAutoSaveIntervalMinutes: z.number().default(defaultSettings.sessionAutoSaveIntervalMinutes),
+    sessionAutoSaveIntervalMinutes: z
+      .number()
+      .default(defaultSettings.sessionAutoSaveIntervalMinutes),
     sessionAutoSaveOnStartup: z.boolean().default(defaultSettings.sessionAutoSaveOnStartup),
     sessionAutoSaveOnShutdown: z.boolean().default(defaultSettings.sessionAutoSaveOnShutdown),
     sessionIgnoreUrls: z.string().default(defaultSettings.sessionIgnoreUrls),

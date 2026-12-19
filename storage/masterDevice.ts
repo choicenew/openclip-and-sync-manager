@@ -12,18 +12,18 @@ export interface ModalitySourceMapping {
 }
 
 export interface DevicePermissionRule {
-  deviceId: string;                // 目标从设备 ID (如 设备 B)
-  deviceName: string;              // 目标从设备原始名称
-  customAlias?: string;            // 主设备为设备 B 赋予的自定义别名 (如 "小明的 MacBook Pro")
-  enabled: boolean;                // 主设备是否开启对该从设备的通信授权 (false 为封禁/踢出)
-  sources: ModalitySourceMapping;  // 各模态绑定的数据源设备映射
+  deviceId: string; // 目标从设备 ID (如 设备 B)
+  deviceName: string; // 目标从设备原始名称
+  customAlias?: string; // 主设备为设备 B 赋予的自定义别名 (如 "小明的 MacBook Pro")
+  enabled: boolean; // 主设备是否开启对该从设备的通信授权 (false 为封禁/踢出)
+  sources: ModalitySourceMapping; // 各模态绑定的数据源设备映射
 }
 
 export interface MasterDeviceState {
-  isMasterDevice: boolean;          // 本地用户是否试图设置为主设备
-  isForcedAuxiliary: boolean;       // 是否因云端已存在主设备而被强制降级为辅助设备
-  masterDeviceId: string | null;     // 当前云端生效的主设备 ID
-  masterDeviceName: string | null;   // 当前云端生效的主设备名称
+  isMasterDevice: boolean; // 本地用户是否试图设置为主设备
+  isForcedAuxiliary: boolean; // 是否因云端已存在主设备而被强制降级为辅助设备
+  masterDeviceId: string | null; // 当前云端生效的主设备 ID
+  masterDeviceName: string | null; // 当前云端生效的主设备名称
   auxiliaryPullPolicy: "self_only" | "specified_device" | "all_devices"; // 主设备给辅助设备制定的全局拉取策略
   auxiliaryTargetDeviceId: string | null; // 当策略为 specified_device 时，允许拉取的特定设备 ID
   deviceRules: Record<string, DevicePermissionRule>; // 独立从设备 x 模态粒度 x 数据源设备的交叉规则矩阵

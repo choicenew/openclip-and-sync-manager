@@ -108,11 +108,7 @@ export async function decryptE2EEText(text: string, passphrase: string): Promise
     const ciphertext = base64ToBuffer(payload.c);
 
     const key = await deriveKey(passphrase, salt);
-    const decryptedBuf = await subtle.decrypt(
-      { name: "AES-GCM", iv },
-      key,
-      ciphertext,
-    );
+    const decryptedBuf = await subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
 
     const decoder = new TextDecoder();
     return decoder.decode(decryptedBuf);

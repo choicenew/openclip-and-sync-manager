@@ -17,7 +17,8 @@ export interface SyncExtension {
 
 /** 生成扩展在 Chrome Web Store 或 Edge/Firefox 的跳转链接 */
 export function buildStoreUrl(id: string, name: string): string {
-  const isFirefox = typeof process !== "undefined" && process.env?.PLASMO_TARGET?.includes("firefox");
+  const isFirefox =
+    typeof process !== "undefined" && process.env?.PLASMO_TARGET?.includes("firefox");
   if (isFirefox) {
     return `https://addons.mozilla.org/firefox/search/?q=${encodeURIComponent(name)}`;
   }

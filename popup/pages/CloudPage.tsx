@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+
 import {
   getSyncSettings,
   getSyncStatus,
@@ -150,23 +151,43 @@ export const CloudPage: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: "12px", display: "flex", flexDirection: "column", gap: "12px", overflowY: "auto", flex: 1 }}>
+    <div
+      style={{
+        padding: "12px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        overflowY: "auto",
+        flex: 1,
+      }}
+    >
       {/* 顶部：云端 Backend 节点看板 Header */}
       <div className="native-card flex-between">
-        <div style={{ fontWeight: 600, fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
+        <div
+          style={{
+            fontWeight: 600,
+            fontSize: "13px",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
           <span>☁️</span>
           <span>云端 Backend 同步节点状态看板</span>
         </div>
-        <button
-          className="native-btn"
-          disabled={syncing}
-          onClick={handleRunSync}>
+        <button className="native-btn" disabled={syncing} onClick={handleRunSync}>
           {syncing ? "同步中..." : "🔄 一键全量云端同步"}
         </button>
       </div>
 
       {/* 7 大 Backend 云服务节点阵列 (内含【云选接受数据】子勾选组) */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "10px" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+          gap: "10px",
+        }}
+      >
         {providersList.map((p) => {
           const isEnabled = !!syncSettings?.[p.enableKey];
           const providerMods = syncSettings?.providerModalities?.[p.id] || {
@@ -184,10 +205,27 @@ export const CloudPage: React.FC = () => {
               style={{
                 opacity: isEnabled ? 1 : 0.65,
                 borderColor: isEnabled ? "var(--primary-color)" : "var(--border-color)",
-              }}>
+              }}
+            >
               {/* 卡片头部：使能开关与节点名 */}
-              <div className="flex-between" style={{ marginBottom: "8px", borderBottom: "1px solid var(--border-color)", paddingBottom: "6px" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", fontWeight: 600, fontSize: "12px" }}>
+              <div
+                className="flex-between"
+                style={{
+                  marginBottom: "8px",
+                  borderBottom: "1px solid var(--border-color)",
+                  paddingBottom: "6px",
+                }}
+              >
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    cursor: "pointer",
+                    fontWeight: 600,
+                    fontSize: "12px",
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={isEnabled}
@@ -198,9 +236,18 @@ export const CloudPage: React.FC = () => {
                 <span
                   className="native-badge"
                   style={{
-                    backgroundColor: !isEnabled ? "#f3f4f6" : p.statusObj?.status === "error" ? "#fee2e2" : "#dcfce7",
-                    color: !isEnabled ? "#6b7280" : p.statusObj?.status === "error" ? "#b91c1c" : "#15803d",
-                  }}>
+                    backgroundColor: !isEnabled
+                      ? "#f3f4f6"
+                      : p.statusObj?.status === "error"
+                        ? "#fee2e2"
+                        : "#dcfce7",
+                    color: !isEnabled
+                      ? "#6b7280"
+                      : p.statusObj?.status === "error"
+                        ? "#b91c1c"
+                        : "#15803d",
+                  }}
+                >
                   {!isEnabled ? "未开启" : p.statusObj?.status === "error" ? "异常" : "正常"}
                 </span>
               </div>
@@ -212,13 +259,31 @@ export const CloudPage: React.FC = () => {
 
               {/* 控制面板 A：在该云服务卡片内部设置【允许接收哪些数据类型】 */}
               {isEnabled && (
-                <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <div style={{ fontSize: "10px", fontWeight: 600, color: "var(--primary-color)", marginBottom: "2px" }}>
+                <div
+                  className="native-card-subtle"
+                  style={{ display: "flex", flexDirection: "column", gap: "4px" }}
+                >
+                  <div
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 600,
+                      color: "var(--primary-color)",
+                      marginBottom: "2px",
+                    }}
+                  >
                     📥 【云服务控制】允许本云端接收的数据模态：
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", fontSize: "11px" }}>
                     {modalityLabels.map((m) => (
-                      <label key={m.key} style={{ display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}>
+                      <label
+                        key={m.key}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "3px",
+                          cursor: "pointer",
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!providerMods[m.key]}
@@ -241,7 +306,9 @@ export const CloudPage: React.FC = () => {
           🛡️ 去中心化多模态双向双重门控安全说明
         </div>
         <div style={{ fontSize: "11px", color: "var(--text-dimmed)", lineHeight: "1.5" }}>
-          OpenClip Sync 采用去中心化分模态独立架构。同步触发时，仅当 <b>“云节点勾选许可” AND “数据模块选此途径” AND “全局数据模态开启”</b> 三者同时满足，数据才会写往该后端网盘，保障隐私与传输精准分流。
+          OpenClip Sync 采用去中心化分模态独立架构。同步触发时，仅当{" "}
+          <b>“云节点勾选许可” AND “数据模块选此途径” AND “全局数据模态开启”</b>{" "}
+          三者同时满足，数据才会写往该后端网盘，保障隐私与传输精准分流。
         </div>
       </div>
     </div>

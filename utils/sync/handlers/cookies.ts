@@ -74,10 +74,14 @@ export async function importCookies(cookies: SyncCookie[]): Promise<number> {
 }
 
 /** 跨设备多端 Cookie 去重合并 (保留过期时间更新或最新时间的值) */
-export function mergeCookies(localCookies: SyncCookie[] = [], remoteCookies: SyncCookie[] = []): SyncCookie[] {
+export function mergeCookies(
+  localCookies: SyncCookie[] = [],
+  remoteCookies: SyncCookie[] = [],
+): SyncCookie[] {
   const map = new Map<string, SyncCookie>();
 
-  const getCookieKey = (c: SyncCookie) => `${c.domain.trim().toLowerCase()}|${c.path || "/"}|${c.name.trim()}`;
+  const getCookieKey = (c: SyncCookie) =>
+    `${c.domain.trim().toLowerCase()}|${c.path || "/"}|${c.name.trim()}`;
 
   for (const c of remoteCookies) {
     if (c && c.domain && c.name) map.set(getCookieKey(c), c);

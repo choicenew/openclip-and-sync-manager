@@ -5,6 +5,7 @@
 
 import fs from "fs";
 import path from "path";
+
 import { mergeCookies } from "../utils/sync/handlers/cookies";
 
 export interface SyncTab {
@@ -32,14 +33,20 @@ export interface SyncSession {
 export function getSessionTabsFingerprint(session: SyncSession): string {
   if (!session || !session.tabs) return "";
   const dev = session.deviceId || "unknown";
-  return `${dev}|` + session.tabs
-    .map((t) => `${t.windowId || 1}:${t.url}`)
-    .filter(Boolean)
-    .sort()
-    .join("|");
+  return (
+    `${dev}|` +
+    session.tabs
+      .map((t) => `${t.windowId || 1}:${t.url}`)
+      .filter(Boolean)
+      .sort()
+      .join("|")
+  );
 }
 
-export function mergeSessions(localSessions: SyncSession[] = [], remoteSessions: SyncSession[] = []): SyncSession[] {
+export function mergeSessions(
+  localSessions: SyncSession[] = [],
+  remoteSessions: SyncSession[] = [],
+): SyncSession[] {
   const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
   const now = Date.now();
   const allSessions = [...remoteSessions, ...localSessions];
@@ -113,7 +120,8 @@ export function parseTSMBackup(data: any[]): SyncSession[] {
         id: `tsm_import_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         deviceId: "TSM Import",
         deviceName: "Tab Session Manager 导入",
-        savedAt: typeof s.date === "number" ? new Date(s.date).toISOString() : new Date().toISOString(),
+        savedAt:
+          typeof s.date === "number" ? new Date(s.date).toISOString() : new Date().toISOString(),
         label: s.name || `TSM 导入会话 (${tabs.length} 标签页)`,
         windowsNumber: windowKeys.length || 1,
         tabsCount: tabs.length,
@@ -153,7 +161,10 @@ export function parseSessionBuddyBackup(data: any[]): SyncSession[] {
         id: `sb_import_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         deviceId: "Session Buddy Import",
         deviceName: "Session Buddy 导入",
-        savedAt: typeof s.created === "number" ? new Date(s.created).toISOString() : new Date().toISOString(),
+        savedAt:
+          typeof s.created === "number"
+            ? new Date(s.created).toISOString()
+            : new Date().toISOString(),
         label: s.title || `Session Buddy 导入 (${tabs.length} 标签页)`,
         windowsNumber: s.windows.length || 1,
         tabsCount: tabs.length,
@@ -283,14 +294,29 @@ async function runTests() {
   // -------------------------------------------------------------
   // 测试 5: 验证 Cookie 去重合并 (mergeCookies) 逻辑 (参考 ref/screenshots/CookieApplyHelper)
   // -------------------------------------------------------------
-  const cookieA = { domain: ".github.com", name: "user_session", value: "token_v1", path: "/", expirationDate: 1700000000 };
-  const cookieB = { domain: ".github.com", name: "user_session", value: "token_v2", path: "/", expirationDate: 1800000000 };
+  const cookieA = {
+    domain: ".github.com",
+    name: "user_session",
+    value: "token_v1",
+    path: "/",
+    expirationDate: 1700000000,
+  };
+  const cookieB = {
+    domain: ".github.com",
+    name: "user_session",
+    value: "token_v2",
+    path: "/",
+    expirationDate: 1800000000,
+  };
   const cookieC = { domain: ".google.com", name: "NID", value: "nid_token", path: "/" };
 
   const mergedCookies = mergeCookies([cookieA], [cookieB, cookieC]);
   assert(mergedCookies.length === 2, "多端 Cookie 去重合并正确去重 (.github.com 与 .google.com)");
   const githubCookie = mergedCookies.find((c) => c.domain === ".github.com");
-  assert(githubCookie?.value === "token_v2", "Cookie 去重合并保留了有效到期时间更新的最新 Token (token_v2)");
+  assert(
+    githubCookie?.value === "token_v2",
+    "Cookie 去重合并保留了有效到期时间更新的最新 Token (token_v2)",
+  );
 
   // -------------------------------------------------------------
   // 测试 6: 验证 Chrome Manifest V3 4个建议快捷键上限合规与 package.json 版本
@@ -299,11 +325,17 @@ async function runTests() {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
 
   assert(pkg.version === "2.7.78", `package.json 当前版本号确认为 v${pkg.version}`);
-  assert(pkg.manifest?.permissions?.includes("cookies"), "Manifest 已成功添加 cookies 权限 (用于环境 Cookie 跨端恢复)");
+  assert(
+    pkg.manifest?.permissions?.includes("cookies"),
+    "Manifest 已成功添加 cookies 权限 (用于环境 Cookie 跨端恢复)",
+  );
 
   const commands = pkg.manifest?.commands || {};
   const suggestedKeysCount = Object.values(commands).filter((cmd: any) => cmd.suggested_key).length;
-  assert(suggestedKeysCount <= 4, `Chrome 建议快捷键数量为 ${suggestedKeysCount} 个 (符合 Chrome V3 限制 <= 4)`);
+  assert(
+    suggestedKeysCount <= 4,
+    `Chrome 建议快捷键数量为 ${suggestedKeysCount} 个 (符合 Chrome V3 限制 <= 4)`,
+  );
 
   console.log("\n🎉 所有 8 项全量核心与 Cookie 环境测试用例 100% 顺利通过！\n");
 }

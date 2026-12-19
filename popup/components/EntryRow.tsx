@@ -1,3 +1,5 @@
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { modals } from "@mantine/modals";
 import { useAtomValue } from "jotai";
 import React from "react";
@@ -13,24 +15,22 @@ import {
   settingsAtom,
 } from "~popup/states/atoms";
 import type { Entry } from "~types/entry";
+import { analyzeContent } from "~utils/contentPreview";
 import { badgeDateFormatter } from "~utils/date";
 import { getEntryTimestamp } from "~utils/entries";
+import { classifyEntryContent } from "~utils/entryClassifier";
+import { isSensitiveContent, maskSensitiveContent } from "~utils/entryMasking";
 
 import { EntryDeleteAction } from "./EntryDeleteAction";
 import { EntryEditAction } from "./EntryEditAction";
 import { EntryFavoriteAction } from "./EntryFavoriteAction";
 import { EntryPinAction } from "./EntryPinAction";
 import { EditEntryModalContent } from "./modals/EditEntryModalContent";
-import { TagBadge } from "./TagBadge";
-import { TagSelect } from "./TagSelect";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { classifyEntryContent } from "~utils/entryClassifier";
-import { isSensitiveContent, maskSensitiveContent } from "~utils/entryMasking";
-import { analyzeContent } from "~utils/contentPreview";
 import { ImagePreviewModalContent } from "./modals/ImagePreviewModalContent";
 import { JsonFormattedModalContent } from "./modals/JsonFormattedModalContent";
 import { QRCodeModalContent } from "./modals/QRCodeModalContent";
+import { TagBadge } from "./TagBadge";
+import { TagSelect } from "./TagSelect";
 
 interface Props {
   entry: Entry;
@@ -122,7 +122,10 @@ export const EntryRow: React.FC<Props> = ({
       const encoded = encodeURIComponent(entry.content);
       const mime = "text/markdown";
       const filename = `openclip-${entry.id.slice(0, 8)}.md`;
-      e.dataTransfer.setData("DownloadURL", `${mime}:${filename}:data:${mime};charset=utf-8,${encoded}`);
+      e.dataTransfer.setData(
+        "DownloadURL",
+        `${mime}:${filename}:data:${mime};charset=utf-8,${encoded}`,
+      );
     }
   };
 
@@ -138,13 +141,17 @@ export const EntryRow: React.FC<Props> = ({
         backgroundColor: isDragging
           ? "rgba(99, 102, 241, 0.25)"
           : isSelected
-          ? "rgba(79, 70, 229, 0.15)"
+            ? "rgba(79, 70, 229, 0.15)"
+            : isKeyboardSelected
+              ? "rgba(0, 0, 0, 0.05)"
+              : isPinned
+                ? "rgba(99, 102, 241, 0.05)"
+                : "transparent",
+        borderLeft: isPinned
+          ? "3px solid var(--primary-color)"
           : isKeyboardSelected
-          ? "rgba(0, 0, 0, 0.05)"
-          : isPinned
-          ? "rgba(99, 102, 241, 0.05)"
-          : "transparent",
-        borderLeft: isPinned ? "3px solid var(--primary-color)" : isKeyboardSelected ? "3px solid #6366f1" : "none",
+            ? "3px solid #6366f1"
+            : "none",
         cursor: isDragging ? "grabbing" : "pointer",
         userSelect: "none",
         transition: "background-color 0.15s ease",
@@ -154,7 +161,8 @@ export const EntryRow: React.FC<Props> = ({
         e.stopPropagation();
         handleOpenEdit();
       }}
-      title="单击复制，双击编辑，按住左侧 ⠿ 图标上下拖拽重排">
+      title="单击复制，双击编辑，按住左侧 ⠿ 图标上下拖拽重排"
+    >
       {/* 拖拽手柄 Drag Handle (原生 Pointer Capture 极致响应) */}
       <div
         onPointerDown={(e) => {
@@ -174,7 +182,8 @@ export const EntryRow: React.FC<Props> = ({
           touchAction: "none",
           borderRadius: "4px",
         }}
-        title="按住此手柄直接上下拖拽重排">
+        title="按住此手柄直接上下拖拽重排"
+      >
         ⠿
       </div>
 
@@ -198,7 +207,8 @@ export const EntryRow: React.FC<Props> = ({
         }}
         onDoubleClick={(e) => {
           e.stopPropagation();
-        }}>
+        }}
+      >
         <input
           type="checkbox"
           checked={isSelected}
@@ -225,18 +235,15 @@ export const EntryRow: React.FC<Props> = ({
       {/* Badge 时间/置顶指示 */}
       <span
         className={`native-badge ${
-          isPinned
-            ? "native-badge-purple"
-            : isCurrentCopied
-            ? "native-badge-green"
-            : ""
+          isPinned ? "native-badge-purple" : isCurrentCopied ? "native-badge-green" : ""
         }`}
-        style={{ width: "80px", textAlign: "center", marginRight: "8px", flexShrink: 0 }}>
+        style={{ width: "80px", textAlign: "center", marginRight: "8px", flexShrink: 0 }}
+      >
         {isPinned
           ? "📌 置顶"
           : isCurrentCopied
-          ? "已复制"
-          : badgeDateFormatter(now, new Date(getEntryTimestamp(entry, settings)))}
+            ? "已复制"
+            : badgeDateFormatter(now, new Date(getEntryTimestamp(entry, settings)))}
       </span>
 
       {/* 剪贴板文本预览 */}
@@ -250,7 +257,8 @@ export const EntryRow: React.FC<Props> = ({
           minWidth: 0,
           color: isSensitive && !isUnmasked ? "#e11d48" : "inherit",
           fontFamily: isSensitive && !isUnmasked ? "monospace" : "inherit",
-        }}>
+        }}
+      >
         {displayContent.slice(0, 500)}
       </span>
 
@@ -270,13 +278,22 @@ export const EntryRow: React.FC<Props> = ({
             borderRadius: "4px",
             backgroundColor: "rgba(225, 29, 72, 0.1)",
           }}
-          title={isUnmasked ? "点此加密遮罩" : "点此显示明文"}>
+          title={isUnmasked ? "点此加密遮罩" : "点此显示明文"}
+        >
           {isUnmasked ? "👁️ 显" : "🔒 隐"}
         </span>
       )}
 
       {/* 标签与字符数 */}
-      <div style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0, marginLeft: "8px" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "4px",
+          flexShrink: 0,
+          marginLeft: "8px",
+        }}
+      >
         {autoTags.map((tag) => (
           <span
             key={tag}
@@ -287,13 +304,15 @@ export const EntryRow: React.FC<Props> = ({
               backgroundColor: "rgba(99, 102, 241, 0.15)",
               color: "#6366f1",
               fontWeight: 600,
-            }}>
+            }}
+          >
             {tag}
           </span>
         ))}
-        {entryIdToTags[entry.id]?.slice().sort().map((tag) => (
-          <TagBadge key={tag} tag={tag} />
-        ))}
+        {entryIdToTags[entry.id]
+          ?.slice()
+          .sort()
+          .map((tag) => <TagBadge key={tag} tag={tag} />)}
         <span style={{ fontSize: "10px", color: "var(--text-dimmed)", fontFamily: "monospace" }}>
           {entry.content.length}字
         </span>
@@ -301,24 +320,44 @@ export const EntryRow: React.FC<Props> = ({
 
       {/* 快捷操作区 */}
       <div
-        style={{ display: "flex", alignItems: "center", gap: "2px", marginLeft: "8px", flexShrink: 0 }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "2px",
+          marginLeft: "8px",
+          flexShrink: 0,
+        }}
         onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}>
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* HTML5 拖拽导出本地文件按钮 */}
         <span
           draggable={true}
           onDragStart={handleHTML5DragStart}
-          style={{ cursor: "grab", fontSize: "11px", padding: "1px 4px", borderRadius: "4px", backgroundColor: "rgba(0,0,0,0.05)" }}
-          title="按住此 📄 图标拖拽至桌面或外部软件，自动生成导出 Markdown/文本文件">
+          style={{
+            cursor: "grab",
+            fontSize: "11px",
+            padding: "1px 4px",
+            borderRadius: "4px",
+            backgroundColor: "rgba(0,0,0,0.05)",
+          }}
+          title="按住此 📄 图标拖拽至桌面或外部软件，自动生成导出 Markdown/文本文件"
+        >
           📄
         </span>
         {/* 多模态功能：图片预览 */}
         {contentAnalysis.isImage && settings.enableImagePreview !== false && (
           <button
             className="native-btn native-btn-sm"
-            style={{ fontSize: "11px", padding: "1px 5px", backgroundColor: "#3b82f6", color: "#ffffff" }}
+            style={{
+              fontSize: "11px",
+              padding: "1px 5px",
+              backgroundColor: "#3b82f6",
+              color: "#ffffff",
+            }}
             title="点击预览图片"
-            onClick={handleOpenImagePreview}>
+            onClick={handleOpenImagePreview}
+          >
             🖼️ 图片
           </button>
         )}
@@ -327,9 +366,15 @@ export const EntryRow: React.FC<Props> = ({
         {contentAnalysis.isJson && settings.enableJsonFormatting !== false && (
           <button
             className="native-btn native-btn-sm"
-            style={{ fontSize: "11px", padding: "1px 5px", backgroundColor: "#0284c7", color: "#ffffff" }}
+            style={{
+              fontSize: "11px",
+              padding: "1px 5px",
+              backgroundColor: "#0284c7",
+              color: "#ffffff",
+            }}
             title="点击预览 JSON 美化排版"
-            onClick={handleOpenJsonFormatted}>
+            onClick={handleOpenJsonFormatted}
+          >
             JSON
           </button>
         )}
@@ -338,9 +383,15 @@ export const EntryRow: React.FC<Props> = ({
         {contentAnalysis.isUrl && settings.enableQRCode !== false && (
           <button
             className="native-btn native-btn-sm"
-            style={{ fontSize: "11px", padding: "1px 5px", backgroundColor: "#10b981", color: "#ffffff" }}
+            style={{
+              fontSize: "11px",
+              padding: "1px 5px",
+              backgroundColor: "#10b981",
+              color: "#ffffff",
+            }}
             title="生成手机扫码二维码"
-            onClick={handleOpenQRCode}>
+            onClick={handleOpenQRCode}
+          >
             📱 扫码
           </button>
         )}

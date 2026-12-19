@@ -142,7 +142,8 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
         alignItems: "flex-start",
         justifyContent: "center",
         paddingTop: "60px",
-      }}>
+      }}
+    >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -155,7 +156,8 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
-        }}>
+        }}
+      >
         {/* 顶部搜索输入框与独立关闭按钮 */}
         <div
           style={{
@@ -164,7 +166,8 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
             padding: "10px 14px",
             borderBottom: "1px solid var(--border-color, #e5e7eb)",
             gap: "8px",
-          }}>
+          }}
+        >
           <span style={{ fontSize: "16px" }}>🔍</span>
           <input
             type="text"
@@ -199,7 +202,8 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
               cursor: "pointer",
               fontSize: "12px",
               color: "var(--text-dimmed, #6b7280)",
-            }}>
+            }}
+          >
             ✕
           </button>
         </div>
@@ -207,7 +211,14 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* 搜索结果列表 */}
         <div style={{ maxHeight: "320px", overflowY: "auto", padding: "6px" }}>
           {filteredItems.length === 0 ? (
-            <div style={{ padding: "20px", textAlign: "center", fontSize: "12px", color: "var(--text-dimmed)" }}>
+            <div
+              style={{
+                padding: "20px",
+                textAlign: "center",
+                fontSize: "12px",
+                color: "var(--text-dimmed)",
+              }}
+            >
               未匹配到任何剪贴板或网页记录
             </div>
           ) : (
@@ -223,10 +234,20 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  backgroundColor: idx === selectedIndex ? "rgba(99, 102, 241, 0.1)" : "transparent",
+                  backgroundColor:
+                    idx === selectedIndex ? "rgba(99, 102, 241, 0.1)" : "transparent",
                   marginBottom: "2px",
-                }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden", flex: 1 }}>
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    overflow: "hidden",
+                    flex: 1,
+                  }}
+                >
                   <span style={{ fontSize: "14px" }}>{item.icon}</span>
                   <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
                     <span
@@ -236,7 +257,8 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         whiteSpace: "nowrap",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
-                      }}>
+                      }}
+                    >
                       {item.title}
                     </span>
                     {item.subtitle && (
@@ -247,7 +269,8 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           whiteSpace: "nowrap",
                           overflow: "hidden",
                           textOverflow: "ellipsis",
-                        }}>
+                        }}
+                      >
                         {item.subtitle}
                       </span>
                     )}
@@ -263,7 +286,8 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     color: "var(--text-dimmed)",
                     marginLeft: "8px",
                     flexShrink: 0,
-                  }}>
+                  }}
+                >
                   {item.type === "clipboard" ? "剪贴板" : item.type === "tab" ? "标签页" : "书签"}
                 </span>
               </div>
@@ -281,9 +305,16 @@ export const OmniboxSearchModal: React.FC<Props> = ({ isOpen, onClose }) => {
             color: "var(--text-dimmed)",
             display: "flex",
             justifyContent: "space-between",
-          }}>
+          }}
+        >
           <span>提示：点击项目即可一键复制/打开页</span>
-          <span>按 <kbd style={{ padding: "1px 4px", border: "1px solid #ccc", borderRadius: "3px" }}>Esc</kbd> 独立关闭</span>
+          <span>
+            按{" "}
+            <kbd style={{ padding: "1px 4px", border: "1px solid #ccc", borderRadius: "3px" }}>
+              Esc
+            </kbd>{" "}
+            独立关闭
+          </span>
         </div>
       </div>
     </div>

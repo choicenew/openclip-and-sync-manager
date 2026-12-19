@@ -20,12 +20,20 @@ export const JsonFormattedModalContent: React.FC<Props> = ({ formattedJson }) =>
 
   return (
     <div style={{ padding: "16px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "12px",
+        }}
+      >
         <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 600 }}>🎨 JSON 格式化与美化预览</h3>
         <button
           className="native-btn native-btn-subtle"
           style={{ fontSize: "12px", padding: "2px 8px" }}
-          onClick={() => modals.closeAll()}>
+          onClick={() => modals.closeAll()}
+        >
           ✕ 关闭
         </button>
       </div>
@@ -45,7 +53,8 @@ export const JsonFormattedModalContent: React.FC<Props> = ({ formattedJson }) =>
           boxShadow: "inset 0 2px 4px rgba(0,0,0,0.3)",
           whiteSpace: "pre-wrap",
           wordBreak: "break-all",
-        }}>
+        }}
+      >
         {formattedJson}
       </pre>
 

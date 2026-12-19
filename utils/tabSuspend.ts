@@ -45,7 +45,11 @@ export async function suspendAllInactiveTabs(): Promise<{ suspendedCount: number
   }
 }
 
-export async function getTabDiscardStats(): Promise<{ active: number; discarded: number; total: number }> {
+export async function getTabDiscardStats(): Promise<{
+  active: number;
+  discarded: number;
+  total: number;
+}> {
   if (typeof chrome === "undefined" || !chrome.tabs) {
     return { active: 0, discarded: 0, total: 0 };
   }

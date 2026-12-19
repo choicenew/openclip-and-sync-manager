@@ -115,7 +115,10 @@ export const getSyncSettings = async (): Promise<SyncSettings> => {
   const val = (await storage.get<any>(KEY)) || {};
   let deviceId = val.deviceId;
   if (!deviceId) {
-    deviceId = "dev_" + Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
+    deviceId =
+      "dev_" +
+      Math.random().toString(36).substring(2, 10) +
+      Math.random().toString(36).substring(2, 6);
     await storage.set(KEY, { ...val, deviceId });
   }
   const deviceName = val.deviceName || "设备 A";
@@ -141,7 +144,8 @@ export const getSyncSettings = async (): Promise<SyncSettings> => {
     enableGist: typeof val.enableGist === "boolean" ? val.enableGist : false,
     enableS3: typeof val.enableS3 === "boolean" ? val.enableS3 : false,
     enableCustomRest: typeof val.enableCustomRest === "boolean" ? val.enableCustomRest : false,
-    importToBrowserHistory: typeof val.importToBrowserHistory === "boolean" ? val.importToBrowserHistory : false,
+    importToBrowserHistory:
+      typeof val.importToBrowserHistory === "boolean" ? val.importToBrowserHistory : false,
   };
 };
 

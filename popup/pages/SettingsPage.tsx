@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
+
 import { getAutomationRules, setAutomationRules } from "~storage/automationRules";
-import { getMasterDeviceState, setMasterDeviceState, type MasterDeviceState } from "~storage/masterDevice";
+import {
+  getMasterDeviceState,
+  setMasterDeviceState,
+  type MasterDeviceState,
+} from "~storage/masterDevice";
 import { getSettings, setSettings, type Settings } from "~storage/settings";
 import { getSessionNameTemplate, setSessionNameTemplate } from "~storage/syncedSessions";
 import { getSyncSettings, setSyncSettings, type SyncSettings } from "~storage/syncSettings";
@@ -22,11 +27,29 @@ export const SettingsPage: React.FC = () => {
     providerModalities: {
       chrome: { clipboard: true, bookmarks: true, sessions: true, history: true, extensions: true },
       webdav: { clipboard: true, bookmarks: true, sessions: true, history: true, extensions: true },
-      onedrive: { clipboard: true, bookmarks: true, sessions: true, history: true, extensions: true },
-      googledrive: { clipboard: true, bookmarks: true, sessions: true, history: true, extensions: true },
+      onedrive: {
+        clipboard: true,
+        bookmarks: true,
+        sessions: true,
+        history: true,
+        extensions: true,
+      },
+      googledrive: {
+        clipboard: true,
+        bookmarks: true,
+        sessions: true,
+        history: true,
+        extensions: true,
+      },
       gist: { clipboard: true, bookmarks: true, sessions: true, history: true, extensions: true },
       s3: { clipboard: true, bookmarks: true, sessions: true, history: true, extensions: true },
-      customRest: { clipboard: true, bookmarks: true, sessions: true, history: true, extensions: true },
+      customRest: {
+        clipboard: true,
+        bookmarks: true,
+        sessions: true,
+        history: true,
+        extensions: true,
+      },
     },
     webdavUrl: "",
     webdavUsername: "",
@@ -200,16 +223,41 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "12px", height: "100%", overflowY: "auto" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        padding: "12px",
+        height: "100%",
+        overflowY: "auto",
+      }}
+    >
       {toastMsg && (
-        <div className="native-card" style={{ backgroundColor: "var(--primary-color)", color: "#fff", padding: "6px 12px", fontSize: "11px" }}>
+        <div
+          className="native-card"
+          style={{
+            backgroundColor: "var(--primary-color)",
+            color: "#fff",
+            padding: "6px 12px",
+            fontSize: "11px",
+          }}
+        >
           🔔 {toastMsg}
         </div>
       )}
 
       {/* 头部 Bar */}
       <div className="native-card flex-between">
-        <div style={{ fontWeight: 700, fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
+        <div
+          style={{
+            fontWeight: 700,
+            fontSize: "13px",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
           <span>⚙️</span>
           <span>OpenClip Sync 系统与全量同步规则设置</span>
           <span className="native-badge native-badge-blue">v{VERSION}</span>
@@ -225,12 +273,19 @@ export const SettingsPage: React.FC = () => {
           🌐 会话 Section 与 Tab Groups 规则设置 (对标 TSM 规范)：
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px" }}>
+        <div
+          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px" }}
+        >
           <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
             <input
               type="checkbox"
               checked={settings.sessionAutoSaveOnStartup !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, sessionAutoSaveOnStartup: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({
+                  ...prev,
+                  sessionAutoSaveOnStartup: e.target.checked,
+                }))
+              }
             />
             <span>启动浏览器时自动保存 Section 快照</span>
           </label>
@@ -239,7 +294,12 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={settings.sessionAutoSaveOnShutdown !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, sessionAutoSaveOnShutdown: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({
+                  ...prev,
+                  sessionAutoSaveOnShutdown: e.target.checked,
+                }))
+              }
             />
             <span>关闭浏览器时自动保存 Section 快照</span>
           </label>
@@ -248,7 +308,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={settings.deduplicateEntries !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, deduplicateEntries: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, deduplicateEntries: e.target.checked }))
+              }
             />
             <span>自动去重合并完全相同的 Section 快照</span>
           </label>
@@ -258,7 +320,13 @@ export const SettingsPage: React.FC = () => {
             <select
               className="native-select"
               value={settings.sessionAutoSaveIntervalMinutes ?? 30}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, sessionAutoSaveIntervalMinutes: Number(e.target.value) }))}>
+              onChange={(e) =>
+                updateSettings((prev: any) => ({
+                  ...prev,
+                  sessionAutoSaveIntervalMinutes: Number(e.target.value),
+                }))
+              }
+            >
               <option value={0}>关闭定时备份</option>
               <option value={15}>每 15 分钟</option>
               <option value={30}>每 30 分钟</option>
@@ -273,7 +341,12 @@ export const SettingsPage: React.FC = () => {
               className="native-input"
               style={{ width: "60px" }}
               value={settings.sessionMinTabCount ?? 1}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, sessionMinTabCount: Number(e.target.value) }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({
+                  ...prev,
+                  sessionMinTabCount: Number(e.target.value),
+                }))
+              }
             />
           </div>
 
@@ -282,7 +355,10 @@ export const SettingsPage: React.FC = () => {
             <select
               className="native-select"
               value={settings.sessionSaveWindowMode || "current"}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, sessionSaveWindowMode: e.target.value }))}>
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, sessionSaveWindowMode: e.target.value }))
+              }
+            >
               <option value="current">仅保存当前窗口</option>
               <option value="all">保存所有打开的窗口</option>
             </select>
@@ -299,14 +375,17 @@ export const SettingsPage: React.FC = () => {
             rows={3}
             style={{ fontSize: "11px", fontFamily: "monospace" }}
             value={settings.sessionIgnoreUrls || ""}
-            onChange={(e) => updateSettings((prev: any) => ({ ...prev, sessionIgnoreUrls: e.target.value }))}
+            onChange={(e) =>
+              updateSettings((prev: any) => ({ ...prev, sessionIgnoreUrls: e.target.value }))
+            }
           />
         </div>
 
         {/* 名称格式模板 */}
         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           <div style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-dimmed)" }}>
-            🏷️ 自动备份会话的名称模板 (占位符: {"{YYYY}"}, {"{MM}"}, {"{DD}"}, {"{HH}"}, {"{mm}"}, {"{deviceName}"}, {"{tabCount}"})：
+            🏷️ 自动备份会话的名称模板 (占位符: {"{YYYY}"}, {"{MM}"}, {"{DD}"}, {"{HH}"}, {"{mm}"},{" "}
+            {"{deviceName}"}, {"{tabCount}"})：
           </div>
           <input
             type="text"
@@ -323,12 +402,16 @@ export const SettingsPage: React.FC = () => {
           🍪 域名 Cookie 跨端同步与环境管理 (对标 SessionMesh 规范)：
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px" }}>
+        <div
+          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px" }}
+        >
           <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
             <input
               type="checkbox"
               checked={settings.enableCookieSync !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, enableCookieSync: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, enableCookieSync: e.target.checked }))
+              }
             />
             <span>开启全网跨设备 Cookie 环境无感同步</span>
           </label>
@@ -337,31 +420,60 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={settings.filterAnalyticsCookies !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, filterAnalyticsCookies: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({
+                  ...prev,
+                  filterAnalyticsCookies: e.target.checked,
+                }))
+              }
             />
             <span>自动清洗分析类 Cookie (_ga / _gid / _clck)</span>
           </label>
 
-          <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", gridColumn: "span 2" }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              cursor: "pointer",
+              gridColumn: "span 2",
+            }}
+          >
             <input
               type="checkbox"
               checked={!!settings.autoMergeCookies}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, autoMergeCookies: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, autoMergeCookies: e.target.checked }))
+              }
             />
-            <span>自动覆盖融合相同账号 Cookie (默认关闭：跨设备 Cookie 自动归档为独立设备账号快照，支持一键无感切换)</span>
+            <span>
+              自动覆盖融合相同账号 Cookie (默认关闭：跨设备 Cookie
+              自动归档为独立设备账号快照，支持一键无感切换)
+            </span>
           </label>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "11px", marginTop: "4px" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+            fontSize: "11px",
+            marginTop: "4px",
+          }}
+        >
           <span style={{ fontWeight: 600, color: "var(--text-dimmed)" }}>
-            🌐 同步域名白名单 (逗号分隔，留空表示同步所有域名，例如 `.github.com, .google.com, .dev.local`)：
+            🌐 同步域名白名单 (逗号分隔，留空表示同步所有域名，例如 `.github.com, .google.com,
+            .dev.local`)：
           </span>
           <input
             type="text"
             className="native-input"
             placeholder="例如: .github.com, .google.com, .dev.local"
             value={settings.syncCookieDomains || ""}
-            onChange={(e) => updateSettings((prev: any) => ({ ...prev, syncCookieDomains: e.target.value }))}
+            onChange={(e) =>
+              updateSettings((prev: any) => ({ ...prev, syncCookieDomains: e.target.value }))
+            }
           />
         </div>
       </div>
@@ -375,7 +487,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={syncSettings.enableChromeSync}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, enableChromeSync: e.target.checked }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, enableChromeSync: e.target.checked }))
+              }
             />
             <span>Chrome Sync</span>
           </label>
@@ -383,7 +497,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={syncSettings.enableWebdav}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, enableWebdav: e.target.checked }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, enableWebdav: e.target.checked }))
+              }
             />
             <span>WebDAV</span>
           </label>
@@ -391,7 +507,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={syncSettings.enableOneDrive}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, enableOneDrive: e.target.checked }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, enableOneDrive: e.target.checked }))
+              }
             />
             <span>OneDrive</span>
           </label>
@@ -399,7 +517,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={syncSettings.enableGoogleDrive}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, enableGoogleDrive: e.target.checked }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, enableGoogleDrive: e.target.checked }))
+              }
             />
             <span>Google Drive</span>
           </label>
@@ -407,7 +527,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={syncSettings.enableGist}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, enableGist: e.target.checked }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, enableGist: e.target.checked }))
+              }
             />
             <span>GitHub Gist</span>
           </label>
@@ -415,7 +537,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={syncSettings.enableS3}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, enableS3: e.target.checked }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, enableS3: e.target.checked }))
+              }
             />
             <span>AWS S3 / MinIO</span>
           </label>
@@ -423,7 +547,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={syncSettings.enableCustomRest}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, enableCustomRest: e.target.checked }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, enableCustomRest: e.target.checked }))
+              }
             />
             <span>Custom REST API</span>
           </label>
@@ -431,14 +557,21 @@ export const SettingsPage: React.FC = () => {
 
         {/* WebDAV 展开参数 */}
         {syncSettings.enableWebdav && (
-          <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>WebDAV 服务器配置：</div>
+          <div
+            className="native-card-subtle"
+            style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+          >
+            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>
+              WebDAV 服务器配置：
+            </div>
             <input
               type="text"
               className="native-input"
               placeholder="WebDAV 服务器 URL..."
               value={syncSettings.webdavUrl || ""}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, webdavUrl: e.target.value }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, webdavUrl: e.target.value }))
+              }
             />
             <div style={{ display: "flex", gap: "8px" }}>
               <input
@@ -446,14 +579,18 @@ export const SettingsPage: React.FC = () => {
                 className="native-input flex-1"
                 placeholder="用户名..."
                 value={syncSettings.webdavUsername || ""}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, webdavUsername: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, webdavUsername: e.target.value }))
+                }
               />
               <input
                 type="password"
                 className="native-input flex-1"
                 placeholder="密码 / 授权码..."
                 value={syncSettings.webdavPassword || ""}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, webdavPassword: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, webdavPassword: e.target.value }))
+                }
               />
             </div>
           </div>
@@ -461,10 +598,15 @@ export const SettingsPage: React.FC = () => {
 
         {/* OneDrive 展开参数 */}
         {syncSettings.enableOneDrive && (
-          <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <div
+            className="native-card-subtle"
+            style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+          >
             <div className="flex-between">
               <span style={{ fontWeight: 600, fontSize: "11px" }}>OneDrive 微软云盘配置：</span>
-              <span className={`native-badge ${syncSettings.oneDriveAccessToken ? "native-badge-green" : "native-badge-yellow"}`}>
+              <span
+                className={`native-badge ${syncSettings.oneDriveAccessToken ? "native-badge-green" : "native-badge-yellow"}`}
+              >
                 {syncSettings.oneDriveAccessToken ? "已授权" : "未授权"}
               </span>
             </div>
@@ -474,9 +616,15 @@ export const SettingsPage: React.FC = () => {
                 className="native-input flex-1"
                 placeholder="OneDrive Client ID..."
                 value={syncSettings.oneDriveClientId || ""}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, oneDriveClientId: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, oneDriveClientId: e.target.value }))
+                }
               />
-              <button className="native-btn native-btn-sm" disabled={authorizingOneDrive} onClick={handleAuthorizeOneDrive}>
+              <button
+                className="native-btn native-btn-sm"
+                disabled={authorizingOneDrive}
+                onClick={handleAuthorizeOneDrive}
+              >
                 {authorizingOneDrive ? "授权中..." : "OAuth 登录授权"}
               </button>
             </div>
@@ -485,10 +633,15 @@ export const SettingsPage: React.FC = () => {
 
         {/* Google Drive 展开参数 */}
         {syncSettings.enableGoogleDrive && (
-          <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <div
+            className="native-card-subtle"
+            style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+          >
             <div className="flex-between">
               <span style={{ fontWeight: 600, fontSize: "11px" }}>Google Drive 谷歌云盘配置：</span>
-              <span className={`native-badge ${syncSettings.googleAccessToken ? "native-badge-green" : "native-badge-yellow"}`}>
+              <span
+                className={`native-badge ${syncSettings.googleAccessToken ? "native-badge-green" : "native-badge-yellow"}`}
+              >
                 {syncSettings.googleAccessToken ? "已授权" : "未授权"}
               </span>
             </div>
@@ -498,9 +651,15 @@ export const SettingsPage: React.FC = () => {
                 className="native-input flex-1"
                 placeholder="Google OAuth Client ID..."
                 value={syncSettings.googleClientId || ""}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, googleClientId: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, googleClientId: e.target.value }))
+                }
               />
-              <button className="native-btn native-btn-sm" disabled={authorizingGoogle} onClick={handleAuthorizeGoogle}>
+              <button
+                className="native-btn native-btn-sm"
+                disabled={authorizingGoogle}
+                onClick={handleAuthorizeGoogle}
+              >
                 {authorizingGoogle ? "授权中..." : "OAuth 登录授权"}
               </button>
             </div>
@@ -509,14 +668,21 @@ export const SettingsPage: React.FC = () => {
 
         {/* GitHub Gist 展开参数 */}
         {syncSettings.enableGist && (
-          <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>GitHub Gist 密钥与存储配置：</div>
+          <div
+            className="native-card-subtle"
+            style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+          >
+            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>
+              GitHub Gist 密钥与存储配置：
+            </div>
             <input
               type="password"
               className="native-input"
               placeholder="GitHub Personal Access Token (PAT, 需勾选 gist 权限)..."
               value={syncSettings.gistToken || ""}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, gistToken: e.target.value }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, gistToken: e.target.value }))
+              }
             />
             <input
               type="text"
@@ -530,14 +696,21 @@ export const SettingsPage: React.FC = () => {
 
         {/* AWS S3 / MinIO 展开参数 */}
         {syncSettings.enableS3 && (
-          <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>AWS S3 / MinIO 对象存储配置：</div>
+          <div
+            className="native-card-subtle"
+            style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+          >
+            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>
+              AWS S3 / MinIO 对象存储配置：
+            </div>
             <input
               type="text"
               className="native-input"
               placeholder="S3 Endpoint (例如 https://s3.amazonaws.com 或 http://localhost:9000)..."
               value={syncSettings.s3Endpoint || ""}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, s3Endpoint: e.target.value }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, s3Endpoint: e.target.value }))
+              }
             />
             <div style={{ display: "flex", gap: "8px" }}>
               <input
@@ -545,14 +718,18 @@ export const SettingsPage: React.FC = () => {
                 className="native-input flex-1"
                 placeholder="Bucket 名称..."
                 value={syncSettings.s3Bucket || ""}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, s3Bucket: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, s3Bucket: e.target.value }))
+                }
               />
               <input
                 type="text"
                 className="native-input flex-1"
                 placeholder="Region 区域 (默认 us-east-1)..."
                 value={syncSettings.s3Region || "us-east-1"}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, s3Region: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, s3Region: e.target.value }))
+                }
               />
             </div>
             <div style={{ display: "flex", gap: "8px" }}>
@@ -561,14 +738,18 @@ export const SettingsPage: React.FC = () => {
                 className="native-input flex-1"
                 placeholder="Access Key ID..."
                 value={syncSettings.s3AccessKeyId || ""}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, s3AccessKeyId: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, s3AccessKeyId: e.target.value }))
+                }
               />
               <input
                 type="password"
                 className="native-input flex-1"
                 placeholder="Secret Access Key..."
                 value={syncSettings.s3SecretAccessKey || ""}
-                onChange={(e) => updateSyncSettings((prev) => ({ ...prev, s3SecretAccessKey: e.target.value }))}
+                onChange={(e) =>
+                  updateSyncSettings((prev) => ({ ...prev, s3SecretAccessKey: e.target.value }))
+                }
               />
             </div>
           </div>
@@ -576,26 +757,40 @@ export const SettingsPage: React.FC = () => {
 
         {/* Custom REST API 展开参数 */}
         {syncSettings.enableCustomRest && (
-          <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>自建 Custom REST API 端点配置：</div>
+          <div
+            className="native-card-subtle"
+            style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+          >
+            <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>
+              自建 Custom REST API 端点配置：
+            </div>
             <input
               type="text"
               className="native-input"
               placeholder="API 端点 URL (例如 https://api.my-server.com/sync)..."
               value={syncSettings.customRestUrl || ""}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, customRestUrl: e.target.value }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, customRestUrl: e.target.value }))
+              }
             />
             <input
               type="password"
               className="native-input"
               placeholder="Authorization Bearer Token (可选)..."
               value={syncSettings.customRestToken || ""}
-              onChange={(e) => updateSyncSettings((prev) => ({ ...prev, customRestToken: e.target.value }))}
+              onChange={(e) =>
+                updateSyncSettings((prev) => ({ ...prev, customRestToken: e.target.value }))
+              }
             />
           </div>
         )}
 
-        <button className="native-btn native-btn-sm" style={{ marginTop: "4px" }} disabled={syncing} onClick={handleTriggerSync}>
+        <button
+          className="native-btn native-btn-sm"
+          style={{ marginTop: "4px" }}
+          disabled={syncing}
+          onClick={handleTriggerSync}
+        >
           {syncing ? "同步中..." : "🔄 立即测试联机全模态同步"}
         </button>
       </div>
@@ -610,7 +805,9 @@ export const SettingsPage: React.FC = () => {
             type="text"
             className="native-input flex-1"
             value={syncSettings.deviceName || "此电脑"}
-            onChange={(e) => updateSyncSettings((prev) => ({ ...prev, deviceName: e.target.value }))}
+            onChange={(e) =>
+              updateSyncSettings((prev) => ({ ...prev, deviceName: e.target.value }))
+            }
           />
         </div>
 
@@ -619,7 +816,10 @@ export const SettingsPage: React.FC = () => {
           <select
             className="native-select flex-1"
             value={settings.sortOrder || "desc"}
-            onChange={(e) => updateSettings((prev: any) => ({ ...prev, sortOrder: e.target.value }))}>
+            onChange={(e) =>
+              updateSettings((prev: any) => ({ ...prev, sortOrder: e.target.value }))
+            }
+          >
             <option value="desc">最新在前 (倒序，默认推荐)</option>
             <option value="asc">最旧在前 (正序)</option>
             <option value="custom">🖐️ 手动固定序 (按拖拽自定义次序重排)</option>
@@ -632,7 +832,12 @@ export const SettingsPage: React.FC = () => {
             type="number"
             className="native-input flex-1"
             value={settings.historyRetentionDays || 30}
-            onChange={(e) => updateSettings((prev: any) => ({ ...prev, historyRetentionDays: Number(e.target.value) || 0 }))}
+            onChange={(e) =>
+              updateSettings((prev: any) => ({
+                ...prev,
+                historyRetentionDays: Number(e.target.value) || 0,
+              }))
+            }
           />
         </div>
 
@@ -642,15 +847,31 @@ export const SettingsPage: React.FC = () => {
             type="number"
             className="native-input flex-1"
             value={settings.localItemCharacterLimit || 50000}
-            onChange={(e) => updateSettings((prev: any) => ({ ...prev, localItemCharacterLimit: Number(e.target.value) || 50000 }))}
+            onChange={(e) =>
+              updateSettings((prev: any) => ({
+                ...prev,
+                localItemCharacterLimit: Number(e.target.value) || 50000,
+              }))
+            }
           />
         </div>
       </div>
 
       {/* 4. 🔎 全局 浮动快捷搜索框 (Omnibox Search) */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#3b82f6" }}>
+      <div
+        className="native-card"
+        style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#3b82f6" }}
+      >
         <div className="flex-between">
-          <div style={{ fontWeight: 600, fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+          <div
+            style={{
+              fontWeight: 600,
+              fontSize: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
             <span>🔎</span>
             <span>全局 浮动快捷搜索框 (Omnibox Search Modal)</span>
           </div>
@@ -658,30 +879,53 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={settings.enableOmniboxSearch !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, enableOmniboxSearch: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, enableOmniboxSearch: e.target.checked }))
+              }
             />
             <span className="native-slider"></span>
           </label>
         </div>
 
         <div style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
-          开启后可在浏览器任意位置弹窗极速模糊检索剪贴板、标签页与书签，支持独立点击右上角关闭按钮或按 Esc 键关闭。如果不勾选，该功能完全停用且不占资源。
+          开启后可在浏览器任意位置弹窗极速模糊检索剪贴板、标签页与书签，支持独立点击右上角关闭按钮或按
+          Esc 键关闭。如果不勾选，该功能完全停用且不占资源。
         </div>
       </div>
 
       {/* 4.5 🎨 多模态与快捷小工具开关设置 */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#0284c7" }}>
-        <div style={{ fontWeight: 600, fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+      <div
+        className="native-card"
+        style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#0284c7" }}
+      >
+        <div
+          style={{
+            fontWeight: 600,
+            fontSize: "12px",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
           <span>🎨</span>
           <span>多模态预览与快捷小工具开关</span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", fontSize: "11px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr 1fr",
+            gap: "10px",
+            fontSize: "11px",
+          }}
+        >
           <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
             <input
               type="checkbox"
               checked={settings.enableImagePreview !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, enableImagePreview: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, enableImagePreview: e.target.checked }))
+              }
             />
             <span>🖼️ 图片 Base64/URL 预览</span>
           </label>
@@ -690,7 +934,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={settings.enableJsonFormatting !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, enableJsonFormatting: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, enableJsonFormatting: e.target.checked }))
+              }
             />
             <span>JSON 格式化与美化</span>
           </label>
@@ -699,7 +945,9 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={settings.enableQRCode !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, enableQRCode: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, enableQRCode: e.target.checked }))
+              }
             />
             <span>📱 网址手机扫码二维码</span>
           </label>
@@ -707,9 +955,20 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* 5. 🔐 端到端零知识加密 (E2EE) */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#8b5cf6" }}>
+      <div
+        className="native-card"
+        style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#8b5cf6" }}
+      >
         <div className="flex-between">
-          <div style={{ fontWeight: 600, fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+          <div
+            style={{
+              fontWeight: 600,
+              fontSize: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
             <span>🔐</span>
             <span>端到端零知识加密 (E2EE - AES-256-GCM)</span>
           </div>
@@ -717,14 +976,17 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={!!settings.e2eeEnabled}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, e2eeEnabled: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, e2eeEnabled: e.target.checked }))
+              }
             />
             <span className="native-slider"></span>
           </label>
         </div>
 
         <div style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
-          采用 Web Crypto 原生 PBKDF2 + AES-256-GCM 加密。数据在离开本端上云前全量转换为密文 (`ENC:v1:...`)，云端服务商无法解密内容。
+          采用 Web Crypto 原生 PBKDF2 + AES-256-GCM 加密。数据在离开本端上云前全量转换为密文
+          (`ENC:v1:...`)，云端服务商无法解密内容。
         </div>
 
         {settings.e2eeEnabled && (
@@ -735,25 +997,42 @@ export const SettingsPage: React.FC = () => {
               className="native-input flex-1"
               placeholder="请输入跨设备统一的主解密密码..."
               value={settings.e2eePassphrase || ""}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, e2eePassphrase: e.target.value }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, e2eePassphrase: e.target.value }))
+              }
             />
           </div>
         )}
       </div>
 
       {/* 5. 🏷️ 智能分类、敏感脱敏保护与 TTL 定时销毁 */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#ec4899" }}>
-        <div style={{ fontWeight: 600, fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+      <div
+        className="native-card"
+        style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#ec4899" }}
+      >
+        <div
+          style={{
+            fontWeight: 600,
+            fontSize: "12px",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
           <span>🏷️</span>
           <span>智能特征分类、脱敏保护与 TTL 自动销毁</span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px" }}>
+        <div
+          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "11px" }}
+        >
           <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
             <input
               type="checkbox"
               checked={settings.autoClassifyEntries !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, autoClassifyEntries: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({ ...prev, autoClassifyEntries: e.target.checked }))
+              }
             />
             <span>自动特征打标 (#URL, #Code, #Email, #Secret)</span>
           </label>
@@ -762,7 +1041,12 @@ export const SettingsPage: React.FC = () => {
             <input
               type="checkbox"
               checked={settings.autoMaskSensitiveData !== false}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, autoMaskSensitiveData: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({
+                  ...prev,
+                  autoMaskSensitiveData: e.target.checked,
+                }))
+              }
             />
             <span>敏感数据脱敏遮罩保护 (身份证/Token/API Key)</span>
           </label>
@@ -775,14 +1059,30 @@ export const SettingsPage: React.FC = () => {
             className="native-input flex-1"
             placeholder="0 表示不自动销毁 (例如 10 表示 10 分钟后清空)"
             value={settings.sensitiveDataTTLMinutes ?? 0}
-            onChange={(e) => updateSettings((prev: any) => ({ ...prev, sensitiveDataTTLMinutes: Number(e.target.value) || 0 }))}
+            onChange={(e) =>
+              updateSettings((prev: any) => ({
+                ...prev,
+                sensitiveDataTTLMinutes: Number(e.target.value) || 0,
+              }))
+            }
           />
         </div>
       </div>
 
       {/* 6. 💤 标签页闲置休眠 (Tab Suspend) */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#10b981" }}>
-        <div style={{ fontWeight: 600, fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+      <div
+        className="native-card"
+        style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#10b981" }}
+      >
+        <div
+          style={{
+            fontWeight: 600,
+            fontSize: "12px",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
           <span>💤</span>
           <span>闲置标签页休眠与内存释放 (Tab Suspend)</span>
         </div>
@@ -792,7 +1092,13 @@ export const SettingsPage: React.FC = () => {
           <select
             className="native-select flex-1"
             value={settings.autoTabSuspendMinutes ?? 0}
-            onChange={(e) => updateSettings((prev: any) => ({ ...prev, autoTabSuspendMinutes: Number(e.target.value) }))}>
+            onChange={(e) =>
+              updateSettings((prev: any) => ({
+                ...prev,
+                autoTabSuspendMinutes: Number(e.target.value),
+              }))
+            }
+          >
             <option value={0}>手动休眠 (在 Tab 页面看板中手动触发)</option>
             <option value={15}>闲置 15 分钟后自动休眠挂起</option>
             <option value={30}>闲置 30 分钟后自动休眠挂起</option>
@@ -804,12 +1110,19 @@ export const SettingsPage: React.FC = () => {
       {/* 7. 关键词自动拦截与敏感词过滤 */}
       <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
         <div className="flex-between">
-          <span style={{ fontWeight: 600, fontSize: "12px" }}>🛡️ 特定关键词自动拦截与删除 (Keyword Filter)</span>
+          <span style={{ fontWeight: 600, fontSize: "12px" }}>
+            🛡️ 特定关键词自动拦截与删除 (Keyword Filter)
+          </span>
           <label className="native-switch">
             <input
               type="checkbox"
               checked={!!settings.enableBlacklistFilter}
-              onChange={(e) => updateSettings((prev: any) => ({ ...prev, enableBlacklistFilter: e.target.checked }))}
+              onChange={(e) =>
+                updateSettings((prev: any) => ({
+                  ...prev,
+                  enableBlacklistFilter: e.target.checked,
+                }))
+              }
             />
             <span className="native-slider"></span>
           </label>
@@ -818,18 +1131,27 @@ export const SettingsPage: React.FC = () => {
         {settings.enableBlacklistFilter && (
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             {(settings.blacklistRules || []).map((rule: any) => (
-              <div key={rule.id} className="native-card-subtle flex-between" style={{ padding: "4px 8px" }}>
+              <div
+                key={rule.id}
+                className="native-card-subtle flex-between"
+                style={{ padding: "4px 8px" }}
+              >
                 <div>
                   <div style={{ fontWeight: 600, fontSize: "11px" }}>{rule.name}</div>
-                  <div style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>关键词: {(rule.keywords || []).join(", ")}</div>
+                  <div style={{ fontSize: "10px", color: "var(--text-dimmed)" }}>
+                    关键词: {(rule.keywords || []).join(", ")}
+                  </div>
                 </div>
                 <button
                   className="native-btn native-btn-sm"
                   style={{ backgroundColor: "#ef4444" }}
                   onClick={() => {
-                    const updated = (settings.blacklistRules || []).filter((r: any) => r.id !== rule.id);
+                    const updated = (settings.blacklistRules || []).filter(
+                      (r: any) => r.id !== rule.id,
+                    );
                     updateSettings((prev: any) => ({ ...prev, blacklistRules: updated }));
-                  }}>
+                  }}
+                >
                   删除
                 </button>
               </div>
@@ -858,13 +1180,20 @@ export const SettingsPage: React.FC = () => {
                   const newRule = {
                     id: "rule_" + Date.now(),
                     name: newRuleName.trim(),
-                    keywords: newRuleKeywords.split(",").map((k) => k.trim()).filter(Boolean),
+                    keywords: newRuleKeywords
+                      .split(",")
+                      .map((k) => k.trim())
+                      .filter(Boolean),
                     enabled: true,
                   };
-                  updateSettings((prev: any) => ({ ...prev, blacklistRules: [...(prev.blacklistRules || []), newRule] }));
+                  updateSettings((prev: any) => ({
+                    ...prev,
+                    blacklistRules: [...(prev.blacklistRules || []), newRule],
+                  }));
                   setNewRuleName("");
                   setNewRuleKeywords("");
-                }}>
+                }}
+              >
                 + 添加
               </button>
             </div>
@@ -873,30 +1202,58 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* 8. ⚡ 剪贴板自动化规则与 HTTP Webhook 管道 */}
-      <div className="native-card" style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#f59e0b" }}>
+      <div
+        className="native-card"
+        style={{ display: "flex", flexDirection: "column", gap: "8px", borderColor: "#f59e0b" }}
+      >
         <div className="flex-between">
-          <div style={{ fontWeight: 600, fontSize: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+          <div
+            style={{
+              fontWeight: 600,
+              fontSize: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
             <span>⚡</span>
             <span>剪贴板自动化正则规则与 HTTP Webhook 管道</span>
           </div>
         </div>
 
         <div style={{ fontSize: "11px", color: "var(--text-dimmed)" }}>
-          配置正则匹配规则。当新拷贝文本包含特定的模式（如手机号/订单号/URL/密钥）时，自动向指定 HTTP(S) 地址发送 Webhook 请求，实现跨系统自动化联动。
+          配置正则匹配规则。当新拷贝文本包含特定的模式（如手机号/订单号/URL/密钥）时，自动向指定
+          HTTP(S) 地址发送 Webhook 请求，实现跨系统自动化联动。
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
           {automationRules.map((rule: any) => (
-            <div key={rule.id} className="native-card-subtle" style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: "4px" }}>
+            <div
+              key={rule.id}
+              className="native-card-subtle"
+              style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: "4px" }}
+            >
               <div className="flex-between">
-                <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>{rule.name}</div>
+                <div style={{ fontWeight: 600, fontSize: "11px", color: "var(--primary-color)" }}>
+                  {rule.name}
+                </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <label style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "10px", cursor: "pointer" }}>
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      fontSize: "10px",
+                      cursor: "pointer",
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={!!rule.enabled}
                       onChange={(e) => {
-                        const updated = automationRules.map((r: any) => (r.id === rule.id ? { ...r, enabled: e.target.checked } : r));
+                        const updated = automationRules.map((r: any) =>
+                          r.id === rule.id ? { ...r, enabled: e.target.checked } : r,
+                        );
                         setAutomationRulesState(updated);
                         setAutomationRules(updated);
                       }}
@@ -910,20 +1267,25 @@ export const SettingsPage: React.FC = () => {
                       const updated = automationRules.filter((r: any) => r.id !== rule.id);
                       setAutomationRulesState(updated);
                       setAutomationRules(updated);
-                    }}>
+                    }}
+                  >
                     删除
                   </button>
                 </div>
               </div>
 
               <div style={{ fontSize: "10px", fontFamily: "monospace", color: "#64748b" }}>
-                正则: <span style={{ color: "#0284c7" }}>/{rule.pattern}/i</span> | URL: <span style={{ color: "#10b981" }}>{rule.webhookUrl || "未配置地址"}</span>
+                正则: <span style={{ color: "#0284c7" }}>/{rule.pattern}/i</span> | URL:{" "}
+                <span style={{ color: "#10b981" }}>{rule.webhookUrl || "未配置地址"}</span>
               </div>
             </div>
           ))}
 
           {/* 新增自动化规则框 */}
-          <div className="native-card-subtle" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <div
+            className="native-card-subtle"
+            style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+          >
             <div style={{ fontSize: "11px", fontWeight: 600 }}>+ 新增自动化 Webhook 规则:</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
               <input
@@ -952,7 +1314,8 @@ export const SettingsPage: React.FC = () => {
               <button
                 className="native-btn native-btn-sm"
                 onClick={() => {
-                  if (!newAutoName.trim() || !newAutoPattern.trim() || !newAutoWebhook.trim()) return;
+                  if (!newAutoName.trim() || !newAutoPattern.trim() || !newAutoWebhook.trim())
+                    return;
                   const newRule = {
                     id: "auto_" + Date.now(),
                     name: newAutoName.trim(),
@@ -967,7 +1330,8 @@ export const SettingsPage: React.FC = () => {
                   setNewAutoName("");
                   setNewAutoPattern("");
                   setNewAutoWebhook("");
-                }}>
+                }}
+              >
                 + 添加规则
               </button>
             </div>

@@ -23,10 +23,10 @@ import { Entry } from "~types/entry";
 import type { BlacklistRule } from "~types/settings";
 import { StorageLocation } from "~types/storageLocation";
 
+import { triggerClipboardAutomation } from "./automation/webhook";
 import { resolveCloudSettings } from "./cloudSettings";
 import db from "./db/core";
 import { applyLocalItemLimit, getEntryTimestamp } from "./entries";
-import { triggerClipboardAutomation } from "./automation/webhook";
 
 // Do not change this without a migration.
 const ENTRIES_STORAGE_KEY = "entryIdSetentries";
